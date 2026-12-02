@@ -1,0 +1,23 @@
+{%- comment -%}
+  IRIOS Media app embed: loads the IRIOS Media JavaScript on every page of the store. It prints the store's
+  configuration (saved by the app in the irios.storefront app-data metafield) and the page context. Without
+  IRIOS Media enabled, or without its domain and Store ID, it prints nothing and the store stays as without the app.
+{%- endcomment -%}
+{%- assign irios_config = app.metafields.irios.storefront.value -%}
+{%- if irios_config.jsDomain != blank and irios_config.storeId != blank -%}
+  <link rel="preconnect" href="https://{{ irios_config.jsDomain }}" crossorigin>
+  <script>
+    window.iriosShopifyConfig = {{ irios_config | json }};
+    window.iriosShopifyConfig.proxyPath = {{ '/apps/irios' | json }};
+  </script>
+  {%- render 'irios-page' -%}
+  <script src="{{ 'irios.js' | asset_url }}" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "IRIOS Media",
+  "target": "head",
+  "settings": []
+}
+{% endschema %}

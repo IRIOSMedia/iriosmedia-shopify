@@ -1,0 +1,45 @@
+{%- comment -%}
+  IRIOS Media banner: places a Display placement by hand, by its tag (for example on the home page, which has no
+  automatic positions, or on a landing page). The JavaScript fills it with the ad of the placement's ad unit, only on
+  the devices of that placement.
+{%- endcomment -%}
+{%- assign irios_tag = block.settings.tag | strip | downcase -%}
+{%- if irios_tag != blank -%}
+  <div
+    class="irios-banner"
+    data-irios-tag="{{ irios_tag | escape }}"
+    {%- if block.settings.page_type != blank %} data-irios-page-type="{{ block.settings.page_type | escape }}"{% endif %}
+    {{ block.shopify_attributes }}
+  ></div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "IRIOS Media banner",
+  "target": "content",
+  "settings": [
+    {
+      "type": "text",
+      "id": "tag",
+      "label": "Tag",
+      "info": "The tag of a placement in the IRIOS Media app settings, for example home-main. For a desktop and a mobile ad in the same spot, add two blocks: home-main and home-main-mobile."
+    },
+    {
+      "type": "select",
+      "id": "page_type",
+      "label": "Page type",
+      "info": "Only for pages the app does not recognise (pages, blogs, landing pages). Without it, no ads are requested there.",
+      "default": "",
+      "options": [
+        { "value": "", "label": "Detect automatically" },
+        { "value": "HOMEPAGE", "label": "Home page" },
+        { "value": "MERCHANDISING", "label": "Merchandising (brand, selection, landing)" },
+        { "value": "PROMOTIONS", "label": "Promotions" },
+        { "value": "AI_ASSISTANT", "label": "AI assistant" },
+        { "value": "CHECKOUT", "label": "Cart" },
+        { "value": "CONFIRMATION", "label": "Order confirmation" }
+      ]
+    }
+  ]
+}
+{% endschema %}
