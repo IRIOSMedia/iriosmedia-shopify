@@ -9,7 +9,7 @@ import { prismaRevocations, recordRevocation } from "../irios/revocations.server
  * POST /apps/irios/context {consent, browserId} → {uids, browserSignature?}
  *
  * The storefront tells the app the shopper's answer (read in the browser) when there is something to do with it:
- * - a logged-in customer: their latest answer is stored (CON-1); with a yes they get their hashed uids for events and
+ * - a logged-in customer: their latest answer is stored (CON-1, in the app's CustomerConsent table); with a yes they get their hashed uids for events and
  *   ads; a no after a yes asks IRIOS Media to erase them (RET-2);
  * - a browser with consent: the signature of its IRIOS id, which it will need to withdraw consent later.
  */
@@ -23,10 +23,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   if (proxy.customerId) {
     try {
-      const customer = await loadCustomer(proxy.admin, proxy.customerId);
+      const customer = await loadCustomer(proxy.admin, db, proxy.shop, proxy.customerId);
       if (customer) {
         if (customer.answer !== consent) {
-          await rememberAnswer(proxy.admin, customer.id, consent);
+          await rememberAnswer(db, proxy.shop, customer.id, consent);
           if (!consent && customer.answer === true) {
             await recordRevocation(prismaRevocations(db), proxy.shop, { id: customer.id, uids: customer.uids, previousAnswer: true }, null);
           }

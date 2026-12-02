@@ -5,6 +5,8 @@ import { useAppBridge } from "@shopify/app-bridge-react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import { SensitiveCategories } from "../components/SensitiveCategories";
+import { SyncKey } from "../components/SyncKey";
+import db from "../db.server";
 import {
   AD_UNIT_NAMES,
   CONSENT_ALWAYS,
@@ -20,9 +22,20 @@ import { PUSH_AVAILABLE } from "../irios/storefront";
 import { APP_VERSION, loadCategoryTree, loadSettings, saveSettings, treeIds } from "../irios/store.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { admin } = await authenticate.admin(request);
-  const [{ settings }, tree] = await Promise.all([loadSettings(admin), loadCategoryTree(admin)]);
-  return { settings, tree, version: APP_VERSION };
+  const { admin, session } = await authenticate.admin(request);
+  const [{ settings }, tree, feed] = await Promise.all([
+    loadSettings(admin),
+    loadCategoryTree(admin),
+    db.shopFeed.findUnique({ where: { shop: session.shop } }),
+  ]);
+  return {
+    settings,
+    tree,
+    version: APP_VERSION,
+    shop: session.shop,
+    keyCreatedAt: feed?.keyCreatedAt?.toISOString() ?? null,
+    appUrl: (process.env.SHOPIFY_APP_URL ?? "").replace(/\/+$/, ""),
+  };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -134,7 +147,7 @@ function proposedTag(position: string, device: string): string {
 }
 
 export default function SettingsPage() {
-  const { settings, tree, version } = useLoaderData<typeof loader>();
+  const { settings, tree, version, shop, keyCreatedAt, appUrl } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const shopify = useAppBridge();
   const [saved, setSaved] = useState(() => toForm(settings));
@@ -484,6 +497,8 @@ export default function SettingsPage() {
             />
           </s-stack>
         </s-section>
+
+        <SyncKey shop={shop} createdAt={keyCreatedAt} appUrl={appUrl} />
 
         <s-button slot="primary-action" type="submit" variant="primary" {...(saving ? { loading: true } : {})}>
           Save

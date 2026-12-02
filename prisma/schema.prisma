@@ -49,3 +49,28 @@ model Revocation {
   @@index([shop, createdAt, id])
   @@index([shop, customerId, browserId])
 }
+
+// Each customer's latest answer about consent (CON-1): given on the storefront while logged in, withdrawn, or the
+// answer at the checkout of an order. changedAt also moves when the customer's account changes, so the sync service
+// reads them again (/customers). Only Shopify's customer id: no personal data.
+model CustomerConsent {
+  shop       String
+  customerId String
+  consent    Boolean
+  answeredAt DateTime
+  changedAt  DateTime @default(now())
+
+  @@id([shop, customerId])
+  @@index([shop, consent, changedAt, customerId])
+}
+
+// What the IRIOS Media sync service needs from each shop: the hash of its key to the app's feed, the secret that signs
+// the stock notices, and the Storefront API token it reads the catalog with (it can read products and nothing else).
+model ShopFeed {
+  shop            String   @id
+  keyHash         String?
+  keyCreatedAt    DateTime?
+  webhookSecret   String
+  storefrontToken String?
+  createdAt       DateTime @default(now())
+}

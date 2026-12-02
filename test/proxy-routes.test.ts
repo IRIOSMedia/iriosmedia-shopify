@@ -40,7 +40,7 @@ describe("POST /apps/irios/context", () => {
     const result = await run(context, { consent: true }, "7");
     expect(result.body).toEqual({ uids: UIDS });
     expect(result.cache).toContain("no-store");
-    expect(customers.rememberAnswer).toHaveBeenCalledWith({}, "7", true);
+    expect(customers.rememberAnswer).toHaveBeenCalledWith({}, SHOP, "7", true);
   });
 
   it("asks to erase a customer who says no after a yes, and gives no uids", async () => {
@@ -91,7 +91,7 @@ describe("POST /apps/irios/revocations", () => {
     customers.loadCustomer.mockResolvedValue({ id: "7", uids: UIDS, answer: true });
     revocations.recordRevocation.mockResolvedValue(true);
     await run(revoke, { browserId: null }, "7");
-    expect(customers.rememberAnswer).toHaveBeenCalledWith({}, "7", false);
+    expect(customers.rememberAnswer).toHaveBeenCalledWith({}, SHOP, "7", false);
     expect(revocations.recordRevocation).toHaveBeenCalledWith({}, SHOP, { id: "7", uids: UIDS, previousAnswer: true }, null);
   });
 });

@@ -17,11 +17,10 @@ include_config_on_deploy = true
 # read_online_store_navigation: the main menu, whose collections form the category tree.
 # read_orders, read_customers: the app's own read-only feed, which hashes emails and phones
 #   before they leave the app (the IRIOS Media sync service never reads plain orders or customers).
-# write_customers: stores each customer's latest consent answer in an app-owned metafield.
 # write_app_proxy: the storefront endpoints under /apps/irios.
 # unauthenticated_read_product_listings, unauthenticated_read_product_inventory: the Storefront API
 #   token for the sync service, which reads the catalog and nothing else.
-scopes = "read_products,read_inventory,read_online_store_navigation,read_orders,read_customers,write_customers,write_app_proxy,unauthenticated_read_product_listings,unauthenticated_read_product_inventory"
+scopes = "read_products,read_inventory,read_online_store_navigation,read_orders,read_customers,write_app_proxy,unauthenticated_read_product_listings,unauthenticated_read_product_inventory"
 
 [auth]
 redirect_urls = [ "https://example.com/auth/callback" ]
@@ -44,6 +43,17 @@ api_version = "2026-10"
   [[webhooks.subscriptions]]
   topics = [ "app/scopes_update" ]
   uri = "/webhooks/app/scopes_update"
+
+  # Stock notice to the IRIOS Media sync service, and buying as the customer's answer about consent.
+  # Handled by: /app/routes/webhooks.orders.create.tsx
+  [[webhooks.subscriptions]]
+  topics = [ "orders/create" ]
+  uri = "/webhooks/orders/create"
+
+  # A customer who said yes is read again by the sync service. Handled by: /app/routes/webhooks.customers.update.tsx
+  [[webhooks.subscriptions]]
+  topics = [ "customers/update" ]
+  uri = "/webhooks/customers/update"
 
   # Mandatory privacy webhooks. Handled by: /app/routes/webhooks.compliance.tsx
   [[webhooks.subscriptions]]

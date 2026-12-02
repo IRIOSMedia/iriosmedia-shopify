@@ -24,9 +24,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
     let customer: CustomerIdentity | null = null;
     if (proxy.customerId) {
-      customer = await loadCustomer(proxy.admin, proxy.customerId);
+      customer = await loadCustomer(proxy.admin, db, proxy.shop, proxy.customerId);
       if (customer && customer.answer !== false) {
-        await rememberAnswer(proxy.admin, customer.id, false);
+        await rememberAnswer(db, proxy.shop, customer.id, false);
       }
     }
     if (!browserId && !customer) {
