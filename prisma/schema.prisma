@@ -32,3 +32,20 @@ model Session {
   refreshToken        String?
   refreshTokenExpires DateTime?
 }
+
+// Consent withdrawals the IRIOS Media sync service reads from the app's feed (/revocations), to erase the shopper in
+// IRIOS Media. Only hashed identifiers. Deleted 90 days after the storefront last sent them.
+model Revocation {
+  id              Int      @id @default(autoincrement())
+  shop            String
+  customerId      String?
+  crm             String?
+  emailSha256     String?
+  phoneSha256     String?
+  browserId       String?
+  createdAt       DateTime @default(now())
+  lastRequestedAt DateTime @default(now())
+
+  @@index([shop, createdAt, id])
+  @@index([shop, customerId, browserId])
+}

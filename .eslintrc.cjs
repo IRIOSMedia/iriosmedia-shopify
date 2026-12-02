@@ -19,12 +19,27 @@ module.exports = {
     commonjs: true,
     es6: true,
   },
-  ignorePatterns: ["!**/.server", "!**/.client"],
+  // The built storefront script is linted as its sources (storefront/src)
+  ignorePatterns: ["!**/.server", "!**/.client", "extensions/irios-theme/assets/irios.js"],
 
   // Base config
   extends: ["eslint:recommended"],
 
   overrides: [
+    // Storefront JS (storefront/src): plain ES5 modules bundled into one script for any theme. Errors there must never
+    // break the store, so empty catch blocks are on purpose.
+    {
+      files: ["storefront/src/**/*.mjs"],
+      env: { browser: true, node: false },
+      rules: {
+        "no-empty": ["error", { allowEmptyCatch: true }],
+      },
+    },
+    {
+      files: ["test/**/*.mjs", "bin/**/*.mjs", "storefront/*.mjs"],
+      env: { node: true, browser: true },
+    },
+
     // React
     {
       files: ["**/*.{js,jsx,ts,tsx}"],

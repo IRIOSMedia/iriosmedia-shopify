@@ -1,16 +1,68 @@
 {%- comment -%}
   IRIOS Media app embed: loads the IRIOS Media JavaScript on every page of the store. It prints the store's
-  configuration (saved by the app in the irios.storefront app-data metafield) and the page context. Without
-  IRIOS Media enabled, or without its domain and Store ID, it prints nothing and the store stays as without the app.
+  configuration (saved by the app in the irios.storefront app-data metafield), the page context and the texts shoppers
+  see, in the store's language. Without IRIOS Media enabled, or without its domain and Store ID, it prints nothing and
+  the store stays as without the app.
 {%- endcomment -%}
 {%- assign irios_config = app.metafields.irios.storefront.value -%}
 {%- if irios_config.jsDomain != blank and irios_config.storeId != blank -%}
   <link rel="preconnect" href="https://{{ irios_config.jsDomain }}" crossorigin>
   <script>
     window.iriosShopifyConfig = {{ irios_config | json }};
-    window.iriosShopifyConfig.proxyPath = {{ '/apps/irios' | json }};
+    window.iriosShopifyConfig.proxyPath = '/apps/irios';
+    window.iriosShopifyTexts = {
+      "sponsored": {{ 'irios.sponsored' | t | json }},
+      "adInfo": {
+        "button": {{ 'irios.ad_info.button' | t | json }},
+        "title": {{ 'irios.ad_info.title' | t | json }},
+        "why": {{ 'irios.ad_info.why' | t | json }},
+        "because": {{ 'irios.ad_info.because' | t | json }},
+        "noTargeting": {{ 'irios.ad_info.no_targeting' | t | json }},
+        "reasons": {
+          "SEARCH": {{ 'irios.ad_info.reasons.search' | t | json }},
+          "STORE_CATEGORY": {{ 'irios.ad_info.reasons.store_category' | t | json }},
+          "PAGE_TYPE": {{ 'irios.ad_info.reasons.page_type' | t | json }},
+          "LOCATION": {{ 'irios.ad_info.reasons.location' | t | json }},
+          "LANGUAGE": {{ 'irios.ad_info.reasons.language' | t | json }},
+          "DEVICE": {{ 'irios.ad_info.reasons.device' | t | json }},
+          "CUSTOM_PARAM": {{ 'irios.ad_info.reasons.custom_param' | t | json }},
+          "SEGMENT": {{ 'irios.ad_info.reasons.segment' | t | json }},
+          "ADVERTISER_AUDIENCE": {{ 'irios.ad_info.reasons.advertiser_audience' | t | json }}
+        },
+        "profiling": {{ 'irios.ad_info.profiling' | t | json }},
+        "privacy": {{ 'irios.ad_info.privacy' | t | json }},
+        "privacyUrl": {{ shop.privacy_policy.url | default: '' | json }},
+        "advertiser": {{ 'irios.ad_info.advertiser' | t | json }},
+        "name": {{ 'irios.ad_info.name' | t | json }},
+        "payer": {{ 'irios.ad_info.payer' | t | json }},
+        "unknown": {{ 'irios.ad_info.unknown' | t | json }},
+        "ok": {{ 'irios.ad_info.ok' | t | json }}
+      }
+    };
+    {%- comment -%}
+      Calls a consent platform makes before the script loads are kept and applied when it loads.
+    {%- endcomment %}
+    window.IriosShopify = window.IriosShopify || (function () {
+      var queue = [];
+      var keep = function (name) { return function () { queue.push([name, Array.prototype.slice.call(arguments)]); }; };
+      return { _queued: true, _queue: queue, setConsent: keep('setConsent'), track: keep('track'), onReady: keep('onReady') };
+    })();
   </script>
-  {%- render 'irios-page' -%}
+  {%- render 'irios-page', settings: block.settings -%}
+  {%- if request.page_type == 'search' and irios_config.sponsored != blank -%}
+    {%- comment -%}
+      Search results with Sponsored Products: the results stay hidden until the ads are placed, so they do not jump;
+      at most 1.5 s, even if the script never runs.
+    {%- endcomment -%}
+    {%- assign irios_results = block.settings.grid | default: '#product-grid, .product-grid' | remove: '{' | remove: '}' | remove: '<' | remove: '>' | remove: ';' | split: ',' -%}
+    <style>
+      @keyframes irios-reveal { to { visibility: visible; } }
+      {% for part in irios_results %}html:not(.irios-ads-ready) {{ part | strip }}{% unless forloop.last %}, {% endunless %}{% endfor %} {
+        visibility: hidden;
+        animation: irios-reveal 0s 1.5s forwards;
+      }
+    </style>
+  {%- endif -%}
   <script src="{{ 'irios.js' | asset_url }}" defer></script>
 {%- endif -%}
 
@@ -18,6 +70,21 @@
 {
   "name": "IRIOS Media",
   "target": "head",
-  "settings": []
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Theme selectors: where each part of the page is, as CSS selectors. Leave them empty for Dawn and themes based on it. Banners placed by hand with the IRIOS Media banner block do not need the position selectors."
+    },
+    { "type": "text", "id": "grid", "label": "Product grid", "info": "The list of products in search results and collections. Default: #product-grid, .product-grid" },
+    { "type": "text", "id": "item", "label": "Product item", "info": "Each product of the grid. Default: .grid__item" },
+    { "type": "text", "id": "title", "label": "Product title", "info": "The product name in a product item. Default: .card__heading" },
+    { "type": "text", "id": "price", "label": "Product price", "info": "The price in a product item. Default: .price" },
+    { "type": "text", "id": "noResults", "label": "No results message", "info": "Where Sponsored Products go when a search has no results." },
+    { "type": "text", "id": "sidebar", "label": "Category sidebar", "info": "For the Category: sidebar position. Default: aside.facets-wrapper" },
+    { "type": "text", "id": "listingControls", "label": "Pagination", "info": "Below the grid; Category: bottom goes after it. Default: .pagination-wrapper" },
+    { "type": "text", "id": "description", "label": "Product description", "info": "For the Product: description position. Default: .product__description" },
+    { "type": "text", "id": "related", "label": "Related products", "info": "For the Product: related position. Default: product-recommendations.related-products" },
+    { "type": "text", "id": "variantField", "label": "Variant field", "info": "The field of the product form that holds the chosen variant. Default: form[action*=\"/cart/add\"] [name=\"id\"]" }
+  ]
 }
 {% endschema %}

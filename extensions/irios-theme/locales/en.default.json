@@ -1,1 +1,30 @@
-{}
+{
+  "irios": {
+    "sponsored": "Sponsored",
+    "ad_info": {
+      "button": "Information about this ad",
+      "title": "About this ad",
+      "why": "Why am I seeing this ad?",
+      "because": "You are seeing this ad because of:",
+      "no_targeting": "No information about you was used. It is shown to everyone who visits this part of the store.",
+      "reasons": {
+        "search": "The search terms you have used.",
+        "store_category": "The content or products you are viewing on this page.",
+        "page_type": "The section of the store you are in (home page, search, product page…).",
+        "location": "Your approximate location (country).",
+        "language": "Your language.",
+        "device": "Your device, operating system, browser or carrier.",
+        "custom_param": "Information about you held by the store.",
+        "segment": "Your activity and history in this store.",
+        "advertiser_audience": "Your previous interaction with the advertiser."
+      },
+      "profiling": "Information about you was used to choose it. You can change this as explained in the",
+      "privacy": "privacy policy",
+      "advertiser": "About the advertiser",
+      "name": "Advertiser name",
+      "payer": "Who paid for this ad",
+      "unknown": "Not available",
+      "ok": "Got it"
+    }
+  }
+}

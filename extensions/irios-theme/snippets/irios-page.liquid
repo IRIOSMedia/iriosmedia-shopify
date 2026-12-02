@@ -1,7 +1,9 @@
 {%- comment -%}
   What the IRIOS Media JavaScript needs to know about the current page: its type and the data of that type
   (search terms, collection, product). Only about the store and the page, never about the visitor: the HTML may be
-  cached. The category path of a collection or product comes from the category tree in the configuration.
+  cached (only whether someone is logged in, which Shopify never serves from another visitor's page). The category
+  path of a collection or product comes from the category tree in the configuration. `settings` are the app embed's
+  settings (the theme selectors), passed by the embed.
 {%- endcomment -%}
 {%- liquid
   assign page_type = ''
@@ -35,9 +37,17 @@
     "language": {{ request.locale.iso_code | json }},
     "currency": {{ cart.currency.iso_code | default: shop.currency | json }},
     "search": {{ search_terms | json }},
-    "collection": {{ collection_id | json }}
+    "collection": {{ collection_id | json }},
+    "customer": {% if customer %}true{% else %}false{% endif %},
+    "selectors": {
+      {%- assign irios_selectors = 'grid,item,title,price,noResults,sidebar,listingControls,description,related,variantField' | split: ',' -%}
+      {%- for name in irios_selectors -%}
+        {{ name | json }}: {{ settings[name] | default: '' | json }}{%- unless forloop.last -%},{%- endunless -%}
+      {%- endfor -%}
+    }
     {%- if request.page_type == 'product' and product -%},
     "product": {
+      {%- comment -%} Prices in cents, as Shopify gives them {%- endcomment -%}
       "id": {{ product.id | json }},
       "collections": [{%- for c in product.collections -%}{{ c.id | json }}{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%}],
       "selectedVariant": {{ product.selected_or_first_available_variant.id | json }},

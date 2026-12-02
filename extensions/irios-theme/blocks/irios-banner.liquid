@@ -6,9 +6,9 @@
 {%- assign irios_tag = block.settings.tag | strip | downcase -%}
 {%- if irios_tag != blank -%}
   <div
-    class="irios-banner"
-    data-irios-tag="{{ irios_tag | escape }}"
-    {%- if block.settings.page_type != blank %} data-irios-page-type="{{ block.settings.page_type | escape }}"{% endif %}
+    class="irios-display"
+    data-tag="{{ irios_tag | escape }}"
+    {%- if block.settings.page_type != blank %} data-page-type="{{ block.settings.page_type | escape }}"{% endif %}
     {{ block.shopify_attributes }}
   ></div>
 {%- endif -%}

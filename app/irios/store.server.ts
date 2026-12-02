@@ -1,6 +1,6 @@
 import type { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { readSettings, type Settings } from "./settings";
-import { storefrontConfig, type CategoryNode } from "./storefront";
+import { storefrontConfig, type CategoryNode, type StorefrontConfig } from "./storefront";
 
 /**
  * Where the settings live: two app-data metafields on the app installation, hidden from the Shopify admin and
@@ -47,6 +47,33 @@ export async function loadSettings(admin: Admin): Promise<{ installationId: stri
   };
 }
 
+const CACHE_MS = 60_000;
+const storefrontCache = new Map<string, { at: number; config: StorefrontConfig | null }>();
+
+/**
+ * The storefront configuration of a shop, as the app embed prints it; null while IRIOS Media is disabled or not
+ * configured. Kept for a minute per shop: the storefront endpoints need it on every request.
+ */
+export async function loadStorefront(admin: Admin, shop: string): Promise<StorefrontConfig | null> {
+  const cached = storefrontCache.get(shop);
+  if (cached && Date.now() - cached.at < CACHE_MS) {
+    return cached.config;
+  }
+  const data = await graphql<{ currentAppInstallation: { storefront: { jsonValue: unknown } | null } }>(
+    admin,
+    `#graphql
+    query IriosStorefront {
+      currentAppInstallation {
+        storefront: metafield(namespace: "${NAMESPACE}", key: "${STOREFRONT_KEY}") { jsonValue }
+      }
+    }`,
+  );
+  const value = data.currentAppInstallation.storefront?.jsonValue as Partial<StorefrontConfig> | undefined;
+  const config = value && value.jsDomain && value.storeId ? (value as StorefrontConfig) : null;
+  storefrontCache.set(shop, { at: Date.now(), config });
+  return config;
+}
+
 /** Saves the settings and the storefront configuration built from them, both at once. */
 export async function saveSettings(
   admin: Admin,
@@ -79,6 +106,8 @@ export async function saveSettings(
       ],
     },
   );
+  // This instance sees the new settings at once; others within a minute
+  storefrontCache.clear();
   const errors = data.metafieldsSet.userErrors;
   if (errors.length > 0) {
     throw new Error(`Could not save the settings: ${errors.map((e) => e.message).join("; ")}`);

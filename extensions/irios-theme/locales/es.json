@@ -1,0 +1,30 @@
+{
+  "irios": {
+    "sponsored": "Patrocinado",
+    "ad_info": {
+      "button": "Información sobre este anuncio",
+      "title": "Acerca de este anuncio",
+      "why": "¿Cuál es el motivo de que se muestre este anuncio?",
+      "because": "Estás viendo este anuncio por lo siguiente:",
+      "no_targeting": "No se ha usado información sobre ti. Se muestra a todos los que visitan esta parte de la tienda.",
+      "reasons": {
+        "search": "Los términos de búsqueda que has utilizado.",
+        "store_category": "El contenido o los productos que estás viendo en esta página.",
+        "page_type": "La sección de la tienda en la que estás (portada, búsqueda, ficha de producto…).",
+        "location": "Tu ubicación aproximada (país).",
+        "language": "Tu idioma.",
+        "device": "Tu dispositivo, sistema operativo, navegador u operador.",
+        "custom_param": "Información sobre ti que tiene la tienda.",
+        "segment": "Tu actividad e historial en esta tienda.",
+        "advertiser_audience": "Tu interacción previa con el anunciante."
+      },
+      "profiling": "Para elegirlo se ha usado información sobre ti. Puedes cambiarlo como se explica en la",
+      "privacy": "política de privacidad",
+      "advertiser": "Acerca del anunciante",
+      "name": "Nombre del anunciante",
+      "payer": "Quién pagó este anuncio",
+      "unknown": "No disponible",
+      "ok": "He entendido"
+    }
+  }
+}
