@@ -138,7 +138,7 @@ export function buildConfig( store, page, texts ) {
 			return { id: v.id, price: fromCents( v.price ), available: !! v.available, sensitive: sensitivePage };
 		} ) : [],
 		sensitive: { page: sensitivePage, searches: !! store.sensitiveSearches, any: hasSensitive( categories ) },
-		sponsored: store.sponsored && store.sponsored.length ? { units: store.sponsored, label: label } : null,
+		sponsored: store.sponsored && store.sponsored.length ? { units: store.sponsored, label: label, liveSearch: liveSearchUnits( store.sponsored ) } : null,
 		sponsoredLabel: label,
 		display: display ? display.placements.map( function ( p ) {
 			return { tag: p.tag, id: p.adUnit, auth: p.auth, type: p.type, device: p.device, position: p.position };
@@ -148,6 +148,23 @@ export function buildConfig( store, page, texts ) {
 		selectors: page.selectors || {},
 		adInfo: texts.adInfo || {},
 	};
+}
+
+/**
+ * Sponsored Products in the search dropdown (ANU-6): at most one ad, from the ad unit of the lowest search position.
+ */
+export function liveSearchUnits( units ) {
+	var best = null;
+	var lowest = Infinity;
+	( units || [] ).forEach( function ( u ) {
+		( u.positions || [] ).forEach( function ( p ) {
+			if ( p < lowest ) {
+				lowest = p;
+				best = u;
+			}
+		} );
+	} );
+	return best ? [ { adUnit: best.adUnit, auth: best.auth, positions: [ 1 ] } ] : null;
 }
 
 function hasSensitive( categories ) {

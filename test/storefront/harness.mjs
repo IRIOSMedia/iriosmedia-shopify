@@ -1,6 +1,6 @@
 // Runs the storefront JS (storefront/src) in jsdom, on a page with the given configuration, markup, consent and
 // answers of the store, and records what it sends: events, auctions, ad trackers and requests to the store.
-import { vi } from "vitest";
+import { afterAll, afterEach, vi } from "vitest";
 
 export const STORE = {
   version: "0.1.0",
@@ -42,6 +42,19 @@ for (const name of ["localStorage", "sessionStorage"]) {
     Object.defineProperty(window, name, { value: new MemoryStorage(), configurable: true });
   }
 }
+
+// Observers of a page (search dropdown, Display labels) must not act on the next one nor after jsdom is closed
+const observers = [];
+const NativeObserver = window.MutationObserver;
+window.MutationObserver = class extends NativeObserver {
+  constructor(callback) {
+    super(callback);
+    observers.push(this);
+  }
+};
+const disconnect = () => observers.splice(0).forEach((o) => o.disconnect());
+afterEach(disconnect);
+afterAll(disconnect);
 
 export const tick = async (times = 10) => {
   for (let i = 0; i < times; i++) {

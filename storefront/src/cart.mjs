@@ -1,4 +1,4 @@
-import { cfg, current, state } from './config.mjs';
+import { cfg, current, selector, state } from './config.mjs';
 import { enqueue } from './events.mjs';
 import { browserId } from './revoke.mjs';
 import { withoutProducts } from './sensitive.mjs';
@@ -213,6 +213,27 @@ export function syncCart() {
 			return sendCartEvents( events );
 		}
 	} );
+}
+
+// ---- checkout-step --------------------------------------------------------------------------------------------
+//
+// Shopify's checkout is not part of the theme, so this script does not run there: checkout-step is sent when the
+// shopper goes to it, with the cart's checkout button (cart page or cart drawer) or a link to /checkout. Never
+// sensitive (SEN-2b) and only with consent; it does not hold the navigation, so a slow network may lose it. The
+// express buttons (Shop Pay, PayPal…) live in frames of their own and are not seen.
+
+export var CHECKOUT_TRIGGER = selector( 'checkoutButton', '[name="checkout"], a[href*="/checkout"]' );
+
+export function isCheckoutTrigger( target ) {
+	return !! ( target && typeof target.closest === 'function' && target.closest( CHECKOUT_TRIGGER ) );
+}
+
+if ( cfg ) {
+	document.addEventListener( 'click', function ( e ) {
+		if ( current() && isCheckoutTrigger( e.target ) ) {
+			enqueue( { id: 'checkout-step', value: 'checkout' } );
+		}
+	}, true );
 }
 
 if ( cfg && window.PerformanceObserver ) {

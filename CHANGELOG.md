@@ -1,0 +1,24 @@
+# Changelog
+
+Changes in each version of IRIOS Media for Shopify. IRIOS Media deploys each version to the app, so every store gets
+it without doing anything; the [releases](../../releases) list them.
+
+## Unreleased
+
+### Added
+
+- **Settings** in the app's admin page: General (IRIOS Media domain, Store ID, consent), Privacy (sensitive categories
+  from the main menu, sensitive searches), Sponsored Products, Display (Image and Video) and Push Notifications,
+  validated when saving.
+- **Consent** in three modes: Shopify's customer privacy (cookie banner), an external consent platform
+  (`window.IriosShopify.setConsent(true | false)`) or always.
+- **Shopper events** with consent: page, collection, product (and each variant chosen), search, add to and remove from
+  the cart, cart and checkout. The consent and the IRIOS Media browser ID are kept on each order.
+- **Sponsored Products** in the search results, with the theme's own product card, and at most one at the top of the
+  search dropdown.
+- **Display ads** (image and video) at the automatic positions of collection and product pages, and anywhere with the
+  **IRIOS Media banner** theme block. A banner wider than its spot is scaled down to fit.
+- **"About this ad"** on every ad, in English and Spanish.
+- **Theme selectors** in the settings of the app embed, for themes other than Dawn.
+- **Sync service feed** for IRIOS Media: paid orders, customers who said yes and consent withdrawals, with emails and
+  phones hashed in the app, and a stock notice when an order is placed.

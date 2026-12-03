@@ -17,6 +17,7 @@
  *   sensitive    sensitive categories: no events of their pages, ads there without identifiers
  *   revoke       consent withdrawn: the app records it, for IRIOS Media to erase the shopper
  *   search-ads   Sponsored Products in the results
+ *   live-search  Sponsored Products in the theme's search dropdown
  *   ad-info      the "About this ad" dialog (DSA, art. 26)
  *   display      image and video placements
  */
@@ -29,6 +30,7 @@ import { adUser, sessionId } from './session.mjs';
 import { renderSearchAds } from './search-ads.mjs';
 import { pageHasDisplay, renderDisplay } from './display.mjs';
 import { syncCart } from './cart.mjs';
+import { scanLiveSearch } from './live-search.mjs';
 
 /** For the external consent mode: the consent platform calls it when the shopper decides. */
 export function setConsent( granted ) {
@@ -55,7 +57,7 @@ if ( shouldRun() ) {
 		// Used by the other parts of this file and by the tests
 		_internal: {
 			cfg: cfg, state: state, adUser: adUser, loadLoader: loadLoader, sessionId: sessionId, refresh: refresh,
-			renderSearchAds: renderSearchAds, renderDisplay: renderDisplay, syncCart: syncCart,
+			renderSearchAds: renderSearchAds, renderDisplay: renderDisplay, syncCart: syncCart, scanLiveSearch: scanLiveSearch,
 		},
 	};
 	setApi( window.IriosShopify );

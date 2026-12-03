@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { buildConfig, defaultVariant, normalizeLanguage, productCategory } from "../../storefront/src/config.mjs";
+import { buildConfig, defaultVariant, liveSearchUnits, normalizeLanguage, productCategory } from "../../storefront/src/config.mjs";
 import { STORE } from "./harness.mjs";
 
 const page = (extra) => ({ type: "", shopifyType: "page", language: "en", currency: "EUR", ...extra });
@@ -87,6 +87,13 @@ describe("helpers", () => {
 
   it("breaks ties between categories with the lowest id", () => {
     expect(productCategory(STORE.categories, [11, 2])).toEqual(STORE.categories["2"]);
+  });
+
+  it("takes the dropdown's ad unit from the lowest search position, for one ad", () => {
+    expect(liveSearchUnits([{ adUnit: 8, auth: "b", positions: [3] }, { adUnit: 7, auth: "a", positions: [2, 1] }])).toEqual([
+      { adUnit: 7, auth: "a", positions: [1] },
+    ]);
+    expect(liveSearchUnits([])).toBeNull();
   });
 
   it("falls back to the first variant when none has stock", () => {

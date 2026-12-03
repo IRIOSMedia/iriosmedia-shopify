@@ -21,7 +21,8 @@ const header = `/*
  * IRIOS Media for Shopify — the storefront JS.
  *
  * DO NOT EDIT: built from storefront/src (npm run build:storefront). Each part is a module of its own in that
- * folder: config, consent, context, scripts, session, events, cart, sensitive, revoke, search-ads, ad-info and display.
+ * folder: config, consent, context, scripts, session, events, cart, sensitive, revoke, search-ads, live-search, ad-info
+ * and display.
  */
 `;
 writeFileSync(out, header + readFileSync(out, "utf8"));

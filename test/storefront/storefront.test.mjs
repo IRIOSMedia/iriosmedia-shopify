@@ -179,6 +179,23 @@ describe("cart", () => {
   });
 });
 
+describe("checkout-step", () => {
+  it("is sent when the shopper goes to the checkout, also from a sensitive page, and only with consent", async () => {
+    const html = '<form action="/cart" method="post"><button type="submit" name="checkout">Check out</button></form>';
+    const consented = await openPage({ page: { ...category, collection: 2 }, consent: true, html });
+    document.querySelector('[name="checkout"]').addEventListener("click", (e) => e.preventDefault());
+    document.querySelector('[name="checkout"]').click();
+    await tick();
+    expect(consented.sent.filter((e) => e.id === "checkout-step").map((e) => e.value)).toEqual(["checkout"]);
+
+    const declined = await openPage({ page: category, consent: false, html });
+    document.querySelector('[name="checkout"]').addEventListener("click", (e) => e.preventDefault());
+    document.querySelector('[name="checkout"]').click();
+    await tick();
+    expect(declined.sent).toEqual([]);
+  });
+});
+
 describe("product page", () => {
   it("sends product-view of the variant the shopper chooses", async () => {
     const { sent } = await openPage({

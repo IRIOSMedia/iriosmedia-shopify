@@ -170,3 +170,76 @@ describe("Display", () => {
     expect(untyped.auctions).toEqual([]);
   });
 });
+
+describe("search dropdown", () => {
+  const dropdown = `
+    <form action="/search"><input type="search" name="q"></form>
+    <div id="predictive-search-results"></div>`;
+  const list = (handles) => `
+    <ul id="predictive-search-results-products-list">
+      ${handles.map((h) => `<li class="predictive-search__list-item" id="item-${h}"><a href="/products/${h}?_pos=1" class="predictive-search__item"><img src="//cdn.example/${h}.jpg" class="predictive-search__image"><div><h3 class="predictive-search__item-heading">${h}</h3><div class="price">€1,00</div></div></a></li>`).join("")}
+    </ul>`;
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  it("puts at most one sponsored product at the top of the theme's product list, from the lowest position", async () => {
+    const { auctions } = await openPage({
+      store: {
+        sponsored: [
+          { adUnit: 8, auth: "b", positions: [3] },
+          { adUnit: 7, auth: "a", positions: [1, 2] },
+        ],
+      },
+      page: { type: "HOMEPAGE", shopifyType: "index" },
+      consent: false,
+      html: dropdown,
+      ads: (request) => (request.pageType === "SEARCH_BAR" ? [winner(222, "stick")] : []),
+      routes: {
+        "/products/stick.js": () => ({
+          handle: "stick",
+          title: "Carbon stick",
+          featured_image: "//cdn.example/stick.jpg",
+          variants: [{ id: 222, price: 15900, available: true }],
+        }),
+      },
+    });
+    const input = document.querySelector('input[name="q"]');
+    input.value = "stick";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await wait(300);
+    document.getElementById("predictive-search-results").innerHTML = list(["puck", "stick"]);
+    await wait(100);
+    await tick();
+
+    expect(auctions[0]).toMatchObject({
+      pageType: "SEARCH_BAR",
+      searchQuery: "stick",
+      adUnits: [{ id: 7, auth: "a", type: "product", maxAds: 1 }],
+    });
+    const rows = [...document.querySelectorAll("#predictive-search-results-products-list > li")];
+    expect(rows[0].classList.contains("irios-sponsored")).toBe(true);
+    expect(rows[0].querySelector(".predictive-search__item-heading").textContent).toBe("Carbon stick");
+    expect(rows[0].querySelector("a").getAttribute("href")).toBe("/products/stick?variant=222");
+    expect(rows[0].querySelector(".irios-sponsored-label")).not.toBeNull();
+    expect(rows[0].id).toBe("");
+    expect(rows.find((r) => r.id === "item-stick").style.display).toBe("none");
+    expect(document.getElementById("predictive-search-results-products-list").style.opacity).toBe("");
+  });
+
+  it("asks nothing when the dropdown shows no products", async () => {
+    const { auctions } = await openPage({
+      store: { sponsored: [{ adUnit: 7, auth: "a", positions: [1] }] },
+      page: { type: "HOMEPAGE", shopifyType: "index" },
+      consent: false,
+      html: dropdown,
+    });
+    const input = document.querySelector('input[name="q"]');
+    input.value = "stick";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await wait(300);
+    document.getElementById("predictive-search-results").innerHTML = "<p>No results</p>";
+    await wait(100);
+    expect(document.querySelector(".irios-sponsored")).toBeNull();
+    // The auction is made in advance when the shopper stops typing; nothing is shown without a list
+    expect(auctions.length).toBeLessThanOrEqual(1);
+  });
+});

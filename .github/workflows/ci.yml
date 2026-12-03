@@ -1,0 +1,32 @@
+# Checks of every push and pull request: the same ones the release runs.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, types, tests and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run lint:theme
+      - run: npm run build
+      - name: The committed storefront script is built from storefront/src
+        run: |
+          npm run build:storefront
+          git diff --exit-code -- extensions/irios-theme/assets/irios.js

@@ -2,7 +2,8 @@
  * IRIOS Media for Shopify — the storefront JS.
  *
  * DO NOT EDIT: built from storefront/src (npm run build:storefront). Each part is a module of its own in that
- * folder: config, consent, context, scripts, session, events, cart, sensitive, revoke, search-ads, ad-info and display.
+ * folder: config, consent, context, scripts, session, events, cart, sensitive, revoke, search-ads, live-search, ad-info
+ * and display.
  */
 "use strict";
 (function() {
@@ -116,7 +117,7 @@
         return { id: v.id, price: fromCents(v.price), available: !!v.available, sensitive: sensitivePage2 };
       }) : [],
       sensitive: { page: sensitivePage2, searches: !!store.sensitiveSearches, any: hasSensitive(categories) },
-      sponsored: store.sponsored && store.sponsored.length ? { units: store.sponsored, label: label } : null,
+      sponsored: store.sponsored && store.sponsored.length ? { units: store.sponsored, label: label, liveSearch: liveSearchUnits(store.sponsored) } : null,
       sponsoredLabel: label,
       display: display ? display.placements.map(function(p) {
         return { tag: p.tag, id: p.adUnit, auth: p.auth, type: p.type, device: p.device, position: p.position };
@@ -126,6 +127,19 @@
       selectors: page.selectors || {},
       adInfo: texts.adInfo || {}
     };
+  }
+  function liveSearchUnits(units) {
+    var best = null;
+    var lowest = Infinity;
+    (units || []).forEach(function(u) {
+      (u.positions || []).forEach(function(p) {
+        if (p < lowest) {
+          lowest = p;
+          best = u;
+        }
+      });
+    });
+    return best ? [{ adUnit: best.adUnit, auth: best.auth, positions: [1] }] : null;
   }
   function hasSensitive(categories) {
     return Object.keys(categories).some(function(id) {
@@ -554,6 +568,17 @@
         return sendCartEvents(events);
       }
     });
+  }
+  var CHECKOUT_TRIGGER = selector("checkoutButton", '[name="checkout"], a[href*="/checkout"]');
+  function isCheckoutTrigger(target) {
+    return !!(target && typeof target.closest === "function" && target.closest(CHECKOUT_TRIGGER));
+  }
+  if (cfg) {
+    document.addEventListener("click", function(e) {
+      if (current() && isCheckoutTrigger(e.target)) {
+        enqueue({ id: "checkout-step", value: "checkout" });
+      }
+    }, true);
   }
   if (cfg && window.PerformanceObserver) {
     try {
@@ -1383,6 +1408,139 @@
     }
   }
 
+  // storefront/src/live-search.mjs
+  var LIVE_HOLD_MS = 600;
+  var LIVE_DELAY_MS = 250;
+  var SEARCH_INPUT = selector("searchInput", 'input[name="q"]');
+  var LIVE_LIST = selector("liveSearchList", "#predictive-search-results-products-list, .predictive-search__results-list");
+  var LIVE_TITLE = selector("liveSearchTitle", ".predictive-search__item-heading, h3");
+  var live = { ads: {}, typedInput: null, timer: null, prefetch: null };
+  function liveUnits() {
+    return cfg && cfg.sponsored && cfg.sponsored.liveSearch;
+  }
+  function liveSearchEnabled() {
+    return !!liveUnits() && state.ready;
+  }
+  function takeLiveAds(term) {
+    var pending2 = live.ads[term] || requestAds(liveUnits(), "SEARCH_BAR", term).catch(function() {
+      return [];
+    });
+    delete live.ads[term];
+    return pending2;
+  }
+  function fillRow(template, product) {
+    var row = template.cloneNode(true);
+    row.classList.add("irios-sponsored");
+    row.style.display = "";
+    Array.prototype.forEach.call(row.querySelectorAll("[id]"), function(el) {
+      el.removeAttribute("id");
+    });
+    row.removeAttribute("id");
+    row.removeAttribute("aria-selected");
+    Array.prototype.forEach.call(row.querySelectorAll("a[href]"), function(a) {
+      a.setAttribute("href", product.url);
+    });
+    var title = row.querySelector(LIVE_TITLE);
+    if (title) {
+      title.textContent = product.title;
+    }
+    var img = row.querySelector("img");
+    if (img) {
+      if (product.image) {
+        img.setAttribute("src", sizedImage(product.image, 150));
+        img.removeAttribute("srcset");
+        img.setAttribute("alt", product.title);
+      } else {
+        img.remove();
+      }
+    }
+    var price = row.querySelector(".price");
+    if (price) {
+      price.textContent = formatPrice(product.price);
+    }
+    return row;
+  }
+  function scanLiveSearch() {
+    var input = live.typedInput;
+    var term = input ? input.value.trim() : "";
+    if (!term || !liveSearchEnabled()) {
+      return;
+    }
+    var list = Array.prototype.find.call(document.querySelectorAll(LIVE_LIST), function(el) {
+      return !!el.querySelector('a[href*="/products/"]');
+    });
+    if (!list) {
+      return;
+    }
+    var template = Array.prototype.find.call(list.children, function(el) {
+      return !el.classList.contains("irios-sponsored") && !!el.querySelector('a[href*="/products/"]');
+    });
+    if (!template || list.getAttribute("data-irios-live-term") === term) {
+      return;
+    }
+    list.setAttribute("data-irios-live-term", term);
+    Array.prototype.forEach.call(list.querySelectorAll(":scope > .irios-sponsored"), function(el) {
+      el.remove();
+    });
+    Array.prototype.forEach.call(list.querySelectorAll(":scope > [data-irios-hidden]"), function(el) {
+      el.style.display = "";
+      el.removeAttribute("data-irios-hidden");
+    });
+    list.style.transition = "none";
+    list.style.opacity = "0";
+    var release = function() {
+      list.style.transition = "opacity .15s ease-in";
+      list.style.opacity = "";
+    };
+    var hold = window.setTimeout(release, LIVE_HOLD_MS);
+    takeLiveAds(term).then(function(ads) {
+      window.clearTimeout(hold);
+      var ad = ads && ads[0];
+      if (!ad || list.getAttribute("data-irios-live-term") !== term || !list.isConnected) {
+        return;
+      }
+      Array.prototype.forEach.call(list.children, function(row2) {
+        var link = row2.querySelector('a[href*="/products/"]');
+        if (link && handleOf(link.getAttribute("href")) === ad.product.handle) {
+          row2.style.display = "none";
+          row2.setAttribute("data-irios-hidden", "1");
+        }
+      });
+      var row = fillRow(template, ad.product);
+      list.insertBefore(row, list.firstChild);
+      addLabel(row, ad.response);
+      trackAd(row, ad.response, "SEARCH_BAR");
+    }).catch(function() {
+    }).then(release);
+  }
+  if (cfg && liveUnits()) {
+    document.addEventListener("input", function(e) {
+      var target = e.target;
+      if (!current() || !target || typeof target.matches !== "function" || !target.matches(SEARCH_INPUT) || !liveSearchEnabled()) {
+        return;
+      }
+      live.typedInput = target;
+      var term = target.value.trim();
+      window.clearTimeout(live.prefetch);
+      if (term) {
+        live.prefetch = window.setTimeout(function() {
+          live.ads = {};
+          live.ads[term] = requestAds(liveUnits(), "SEARCH_BAR", term).catch(function() {
+            return [];
+          });
+        }, LIVE_DELAY_MS);
+      }
+    }, true);
+    if (window.MutationObserver) {
+      new window.MutationObserver(function() {
+        if (current()) {
+          window.clearTimeout(live.timer);
+          live.timer = window.setTimeout(scanLiveSearch, 50);
+        }
+      }).observe(document.documentElement, { childList: true, subtree: true });
+    }
+  }
+
   // storefront/src/index.mjs
   function setConsent(granted) {
     if (storeConsent(granted)) {
@@ -1413,7 +1571,8 @@
         refresh: refresh,
         renderSearchAds: renderSearchAds,
         renderDisplay: renderDisplay,
-        syncCart: syncCart
+        syncCart: syncCart,
+        scanLiveSearch: scanLiveSearch
       }
     };
     setApi(window.IriosShopify);
