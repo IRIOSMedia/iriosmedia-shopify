@@ -46,14 +46,17 @@ api_version = "2026-10"
 
   # Stock notice to the IRIOS Media sync service, and buying as the customer's answer about consent.
   # Handled by: /app/routes/webhooks.orders.create.tsx
+  # Only these fields reach the app: no name, email, phone or address of the buyer.
   [[webhooks.subscriptions]]
   topics = [ "orders/create" ]
   uri = "/webhooks/orders/create"
+  include_fields = [ "id", "created_at", "customer.id", "note_attributes", "line_items.product_id" ]
 
   # A customer who said yes is read again by the sync service. Handled by: /app/routes/webhooks.customers.update.tsx
   [[webhooks.subscriptions]]
   topics = [ "customers/update" ]
   uri = "/webhooks/customers/update"
+  include_fields = [ "id" ]
 
   # Mandatory privacy webhooks. Handled by: /app/routes/webhooks.compliance.tsx
   [[webhooks.subscriptions]]

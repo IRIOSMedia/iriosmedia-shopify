@@ -29,6 +29,9 @@ function order(extra: Partial<OrderNode> = {}): OrderNode {
     // 2 × 12.10 (21 % VAT included) with 2.42 off, plus 4.84 shipping: 26.62 paid, 4.62 tax
     totalPriceSet: money(26.62),
     totalTaxSet: money(4.62),
+    originalTotalDutiesSet: null,
+    originalTotalAdditionalFeesSet: null,
+    totalTipReceivedSet: null,
     paymentGatewayNames: ["shopify_payments"],
     shippingLines: { nodes: [{ title: "Standard", discountedPriceSet: money(4.84), taxLines: [{ priceSet: money(0.84) }] }] },
     lineItems: {
@@ -39,7 +42,7 @@ function order(extra: Partial<OrderNode> = {}): OrderNode {
           variant: { id: "gid://shopify/ProductVariant/222", product: { id: "gid://shopify/Product/22" } },
           originalUnitPriceSet: money(12.1),
           discountAllocations: [{ allocatedAmountSet: money(2.42) }],
-          taxLines: [{ priceSet: money(3.78) }],
+          taxLines: [{ rate: 0.21, priceSet: money(3.78) }],
         },
       ],
     },
@@ -49,7 +52,7 @@ function order(extra: Partial<OrderNode> = {}): OrderNode {
 
 describe("amounts", () => {
   it("splits a line with tax included", () => {
-    expect(lineAmounts({ quantity: 2, unitPrice: 12.1, discount: 2.42, tax: 3.78 }, true)).toEqual({
+    expect(lineAmounts({ quantity: 2, unitPrice: 12.1, discount: 2.42, tax: 3.78, rate: 0.21 }, true)).toEqual({
       price: 12.1,
       price_after_discounts: 10.89,
       price_excl_tax: 10,
@@ -62,7 +65,7 @@ describe("amounts", () => {
   });
 
   it("splits a line with tax added on top (United States)", () => {
-    expect(lineAmounts({ quantity: 1, unitPrice: 100, discount: 10, tax: 9 }, false)).toEqual({
+    expect(lineAmounts({ quantity: 1, unitPrice: 100, discount: 10, tax: 9, rate: null }, false)).toEqual({
       price: 110,
       price_after_discounts: 99,
       price_excl_tax: 100,
@@ -79,9 +82,11 @@ describe("amounts", () => {
       taxesIncluded: true,
       total: 26.62,
       tax: 4.62,
+      duties: 0,
+      tips: 0,
       shipping: 4.84,
       shippingTax: 0.84,
-      lines: [{ quantity: 2, unitPrice: 12.1, discount: 2.42, tax: 3.78 }],
+      lines: [{ quantity: 2, unitPrice: 12.1, discount: 2.42, tax: 3.78, rate: 0.21 }],
     });
     expect(o).toEqual({
       total: 26.62,
@@ -99,6 +104,29 @@ describe("amounts", () => {
   });
 });
 
+describe("amounts with duties, fees and tips", () => {
+  it("counts duties and fees as tax and leaves tips out of the total, so the amounts still add up", () => {
+    const { order: o } = orderAmounts({
+      taxesIncluded: false,
+      total: 100 + 21 + 5 + 3 + 2, // lines 100, tax 21, shipping 5, duties 3, tip 2
+      tax: 21,
+      duties: 3,
+      tips: 2,
+      shipping: 5,
+      shippingTax: 0,
+      lines: [{ quantity: 1, unitPrice: 100, discount: 0, tax: 21, rate: 0.21 }],
+    });
+    expect(o).toMatchObject({ total: 129, tax: 24, subtotal_excl_tax: 100, shipping_excl_tax: 5, discount_excl_tax: 0 });
+  });
+
+  it("uses the store's rate when a discount leaves no tax to derive it from", () => {
+    expect(lineAmounts({ quantity: 1, unitPrice: 12.1, discount: 12.1, tax: 0, rate: 0.21 }, true)).toMatchObject({
+      price_excl_tax: 10,
+      row_discount_excl_tax: 10,
+    });
+  });
+});
+
 describe("orders", () => {
   it("gives a paid order with consent with its hashed identifiers, browser id and billing traits", () => {
     const feed = toFeedOrder(order(), "ES");
@@ -112,6 +140,7 @@ describe("orders", () => {
       total: 26.62,
       payment_method: "shopify_payments",
       shipping_method: "Standard",
+      taxes_included: true,
       address: { country: "ES", region: "M", postcode: "28001" },
       uids: {
         crm: "7",
@@ -201,5 +230,22 @@ describe("stock notice", () => {
       throw new Error("timeout");
     });
     expect(await sendStockNotice("https://x.example", "s", "{}", fetcher as never)).toBe(false);
+  });
+});
+
+describe("category tree for the sync service", async () => {
+  const { categoryList } = await import("../app/irios/feed/categories");
+  it("gives each collection its path, parents first", () => {
+    expect(
+      categoryList({
+        "11": { path: "Sports > Hockey", depth: 2, sensitive: false },
+        "10": { path: "Sports", depth: 1, sensitive: false },
+        "1": { path: "Health", depth: 1, sensitive: true },
+      }),
+    ).toEqual([
+      { id: "1", path: ["Health"] },
+      { id: "10", path: ["Sports"] },
+      { id: "11", path: ["Sports", "Hockey"] },
+    ]);
   });
 });

@@ -13,12 +13,19 @@ export interface LineInput {
   discount: number;
   /** The line's tax, after discounts. */
   tax: number;
+  /** Sum of the rates of the line's taxes as Shopify keeps them (0.21 for 21 %); null if it gives none. */
+  rate: number | null;
 }
 
 export interface OrderInput {
   taxesIncluded: boolean;
+  /** What the shopper paid. */
   total: number;
   tax: number;
+  /** Customs duties and additional fees charged at the checkout: taxes for IRIOS Media (they are not products). */
+  duties: number;
+  /** Tips: not a purchase of products, so they are left out of the total. */
+  tips: number;
   lines: LineInput[];
   /** Shipping after its discounts, as Shopify keeps it. */
   shipping: number;
@@ -52,15 +59,16 @@ export interface OrderAmounts {
 export const money = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 
 /**
- * One line. The tax Shopify gives is the one paid, after discounts; its rate on what was paid is applied to the
- * prices before discounts and to the discount, so with and without tax are consistent.
+ * One line. Shopify keeps the line's tax (paid, after discounts) and its rate, but not the line without tax: the
+ * prices before discounts and the discount are split with the store's own rate (derived from the tax paid only if
+ * Shopify gives no rate), so with and without tax are consistent.
  */
 export function lineAmounts(line: LineInput, taxesIncluded: boolean): LineAmounts {
   const qty = Math.max(1, line.quantity);
   const row = line.unitPrice * qty;
   const paid = Math.max(0, row - line.discount); // with tax if taxesIncluded, else without
   const paidExcl = taxesIncluded ? paid - line.tax : paid;
-  const rate = paidExcl > 0 ? line.tax / paidExcl : 0;
+  const rate = line.rate !== null && line.rate >= 0 ? line.rate : paidExcl > 0 ? line.tax / paidExcl : 0;
   const rowExcl = taxesIncluded ? row / (1 + rate) : row;
   const rowIncl = taxesIncluded ? row : row * (1 + rate);
   const discountExcl = taxesIncluded ? line.discount / (1 + rate) : line.discount;
@@ -78,8 +86,8 @@ export function lineAmounts(line: LineInput, taxesIncluded: boolean): LineAmount
 }
 
 /**
- * The order. subtotal_excl_tax − discount_excl_tax + shipping_excl_tax + tax = total always holds: the discount takes
- * what rounding leaves (cents).
+ * The order. subtotal_excl_tax − discount_excl_tax + shipping_excl_tax + tax = total (IMP-4): duties and additional
+ * fees count as tax, tips are left out of the total, and the discount without tax takes what rounding leaves (cents).
  */
 export function orderAmounts(order: OrderInput): { order: OrderAmounts; lines: LineAmounts[] } {
   const lines = order.lines.map((l) => lineAmounts(l, order.taxesIncluded));
@@ -87,8 +95,8 @@ export function orderAmounts(order: OrderInput): { order: OrderAmounts; lines: L
   const subtotalIncl = money(lines.reduce((sum, l) => sum + l.row_total_incl_tax, 0));
   const shippingExcl = money(order.taxesIncluded ? order.shipping - order.shippingTax : order.shipping);
   const shippingIncl = money(shippingExcl + order.shippingTax);
-  const total = money(order.total);
-  const tax = money(order.tax);
+  const total = money(order.total - order.tips);
+  const tax = money(order.tax + order.duties);
   const discountExcl = money(Math.max(0, subtotalExcl + shippingExcl + tax - total));
   const discount = money(order.lines.reduce((sum, l) => sum + l.discount, 0));
   return {

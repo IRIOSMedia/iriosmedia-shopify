@@ -33,6 +33,8 @@ export interface FeedOrder extends OrderAmounts {
   currency: string;
   payment_method: string | null;
   shipping_method: string | null;
+  /** Whether the shop keeps prices with tax: the lines' price follows the catalog's, as shoppers see it. */
+  taxes_included: boolean;
   items: (LineAmounts & { product_id: string; parent_id: string | null; sku: string; quantity: number })[];
 }
 
@@ -58,6 +60,9 @@ export interface OrderNode {
   billingAddress: { countryCodeV2: string | null; provinceCode: string | null; zip: string | null; phone: string | null } | null;
   totalPriceSet: MoneySet;
   totalTaxSet: MoneySet | null;
+  originalTotalDutiesSet: MoneySet | null;
+  originalTotalAdditionalFeesSet: MoneySet | null;
+  totalTipReceivedSet: MoneySet | null;
   paymentGatewayNames: string[];
   shippingLines: { nodes: { title: string | null; discountedPriceSet: MoneySet; taxLines: { priceSet: MoneySet }[] }[] };
   lineItems: {
@@ -67,7 +72,7 @@ export interface OrderNode {
       variant: { id: string; product: { id: string } | null } | null;
       originalUnitPriceSet: MoneySet;
       discountAllocations: { allocatedAmountSet: MoneySet }[];
-      taxLines: { priceSet: MoneySet }[];
+      taxLines: { rate: number | null; priceSet: MoneySet }[];
     }[];
   };
 }
@@ -81,6 +86,9 @@ export const ORDER_FIELDS = `#graphql
     billingAddress { countryCodeV2 provinceCode zip phone }
     totalPriceSet { shopMoney { amount currencyCode } }
     totalTaxSet { shopMoney { amount } }
+    originalTotalDutiesSet { shopMoney { amount } }
+    originalTotalAdditionalFeesSet { shopMoney { amount } }
+    totalTipReceivedSet { shopMoney { amount } }
     paymentGatewayNames
     shippingLines(first: 5) {
       nodes { title discountedPriceSet { shopMoney { amount } } taxLines { priceSet { shopMoney { amount } } } }
@@ -91,7 +99,7 @@ export const ORDER_FIELDS = `#graphql
         variant { id product { id } }
         originalUnitPriceSet { shopMoney { amount } }
         discountAllocations { allocatedAmountSet { shopMoney { amount } } }
-        taxLines { priceSet { shopMoney { amount } } }
+        taxLines { rate priceSet { shopMoney { amount } } }
       }
     }
   }
@@ -141,6 +149,8 @@ export function toFeedOrder(order: OrderNode, shopCountry: string | null): FeedO
     taxesIncluded: order.taxesIncluded,
     total: amount(order.totalPriceSet),
     tax: amount(order.totalTaxSet),
+    duties: amount(order.originalTotalDutiesSet) + amount(order.originalTotalAdditionalFeesSet),
+    tips: amount(order.totalTipReceivedSet),
     shipping: shipping.reduce((sum, s) => sum + amount(s.discountedPriceSet), 0),
     shippingTax: shipping.reduce((sum, s) => sum + s.taxLines.reduce((t, l) => t + amount(l.priceSet), 0), 0),
     lines: lines.map((l) => ({
@@ -148,6 +158,9 @@ export function toFeedOrder(order: OrderNode, shopCountry: string | null): FeedO
       unitPrice: amount(l.originalUnitPriceSet),
       discount: l.discountAllocations.reduce((sum, d) => sum + amount(d.allocatedAmountSet), 0),
       tax: l.taxLines.reduce((sum, t) => sum + amount(t.priceSet), 0),
+      rate: l.taxLines.length > 0 && l.taxLines.every((t) => typeof t.rate === "number")
+        ? l.taxLines.reduce((sum, t) => sum + (t.rate as number), 0)
+        : null,
     })),
   });
   let uids: FeedUids | null = null;
@@ -178,6 +191,7 @@ export function toFeedOrder(order: OrderNode, shopCountry: string | null): FeedO
     ...amounts.order,
     payment_method: order.paymentGatewayNames.filter(Boolean).join(", ") || null,
     shipping_method: shipping.map((s) => s.title).filter(Boolean).join(", ") || null,
+    taxes_included: order.taxesIncluded,
     items: lines.map((l, i) => ({
       product_id: numeric(l.variant?.id) ?? "",
       parent_id: numeric(l.variant?.product?.id),
