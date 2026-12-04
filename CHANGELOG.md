@@ -22,3 +22,4 @@ it without doing anything; the [releases](../../releases) list them.
 - **Theme selectors** in the settings of the app embed, for themes other than Dawn.
 - **Sync service feed** for IRIOS Media: paid orders, customers who said yes and consent withdrawals, with emails and
   phones hashed in the app, and a stock notice when an order is placed.
+- **PostgreSQL** as the app's database, in development too (`DATABASE_URL`).

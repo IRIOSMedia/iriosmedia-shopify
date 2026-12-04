@@ -194,7 +194,17 @@ editor). Each setting is a CSS selector; leave it empty to use Dawn's:
 
 ## Development
 
-The app is built on Shopify's React Router app template.
+The app is built on Shopify's React Router app template. Its database is PostgreSQL, also in development, so what you
+test is what runs in production. The app reads the connection string from `DATABASE_URL`; put it in a `.env` file at
+the root of the repo (it is git-ignored). For example, with a local PostgreSQL in Docker:
+
+```bash
+docker run -d --name irios-shopify-db -e POSTGRES_USER=irios -e POSTGRES_PASSWORD=irios -e POSTGRES_DB=irios_shopify -p 5432:5432 postgres:17-alpine
+echo 'DATABASE_URL=postgresql://irios:irios@localhost:5432/irios_shopify' > .env
+npx prisma migrate deploy  # creates the tables
+```
+
+Then:
 
 ```bash
 npm install
