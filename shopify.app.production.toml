@@ -1,0 +1,60 @@
+# Production app of IRIOS Media (hosted by IRIOS Media). Same configuration as shopify.app.toml, with the client_id
+# and application_url of the production app. Deploy it with: shopify app deploy --config production
+client_id = "5d663e534547b1aa667a27db8e2e1432"
+name = "IRIOS Media"
+application_url = "https://shopify.iriosmedia.com"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = false
+
+[access_scopes]
+# read_products, read_inventory: catalog, categories and stock notices.
+# read_online_store_navigation: the main menu, whose collections form the category tree.
+# read_orders, read_customers: the app's own read-only feed, which hashes emails and phones
+#   before they leave the app (the IRIOS Media sync service never reads plain orders or customers).
+# write_app_proxy: the storefront endpoints under /apps/irios.
+# unauthenticated_read_product_listings, unauthenticated_read_product_inventory: the Storefront API
+#   token for the sync service, which reads the catalog and nothing else.
+scopes = "read_products,read_inventory,read_online_store_navigation,read_orders,read_customers,write_app_proxy,unauthenticated_read_product_listings,unauthenticated_read_product_inventory"
+
+[auth]
+redirect_urls = [ "https://shopify.iriosmedia.com/auth/callback" ]
+
+[app_proxy]
+# Storefront URL: https://<shop>/apps/irios/<path>
+url = "/proxy"
+prefix = "apps"
+subpath = "irios"
+
+[webhooks]
+api_version = "2026-10"
+
+  # Handled by: /app/routes/webhooks.app.uninstalled.tsx
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = ["app/uninstalled"]
+
+  # Handled by: /app/routes/webhooks.app.scopes_update.tsx
+  [[webhooks.subscriptions]]
+  topics = [ "app/scopes_update" ]
+  uri = "/webhooks/app/scopes_update"
+
+  # Stock notice to the IRIOS Media sync service, and buying as the customer's answer about consent.
+  # Handled by: /app/routes/webhooks.orders.create.tsx
+  # Only these fields reach the app: no name, email, phone or address of the buyer.
+  [[webhooks.subscriptions]]
+  topics = [ "orders/create" ]
+  uri = "/webhooks/orders/create"
+  include_fields = [ "id", "created_at", "customer.id", "note_attributes", "line_items.product_id" ]
+
+  # A customer who said yes is read again by the sync service. Handled by: /app/routes/webhooks.customers.update.tsx
+  [[webhooks.subscriptions]]
+  topics = [ "customers/update" ]
+  uri = "/webhooks/customers/update"
+  include_fields = [ "id" ]
+
+  # Mandatory privacy webhooks. Handled by: /app/routes/webhooks.compliance.tsx
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/compliance"
+  compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]

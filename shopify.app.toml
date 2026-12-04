@@ -1,8 +1,9 @@
 # Configuration of the IRIOS Media app. Learn more at
 # https://shopify.dev/docs/apps/tools/cli/configuration
 #
-# client_id and application_url are filled in by `shopify app config link` for each app
-# (production, staging), which writes its own shopify.app.<name>.toml.
+# This file is the template: each app (production, staging) has its own shopify.app.<name>.toml with its client_id
+# and application_url (production: shopify.app.production.toml). Link a new one with
+# `shopify app config link --file-name <name>`: without --file-name, the CLI overwrites this file.
 client_id = ""
 name = "IRIOS Media"
 application_url = "https://example.com"
@@ -10,7 +11,6 @@ embedded = true
 
 [build]
 automatically_update_urls_on_dev = true
-include_config_on_deploy = true
 
 [access_scopes]
 # read_products, read_inventory: catalog, categories and stock notices.
