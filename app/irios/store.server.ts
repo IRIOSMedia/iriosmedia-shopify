@@ -74,14 +74,14 @@ export async function loadStorefront(admin: Admin, shop: string): Promise<Storef
   return config;
 }
 
-/** Saves the settings and the storefront configuration built from them, both at once. */
-export async function saveSettings(
+// Liquid cannot read null from a json metafield: {"enabled": false} keeps the store without the app.
+const storefrontValue = (config: StorefrontConfig | null) => config ?? { enabled: false };
+
+async function setMetafields(
   admin: Admin,
   installationId: string,
-  settings: Settings,
-  tree: CategoryNode[],
+  values: Record<string, unknown>,
 ): Promise<void> {
-  const config = storefrontConfig(settings, tree, APP_VERSION);
   const data = await graphql<{
     metafieldsSet: { userErrors: { field: string[] | null; message: string }[] };
   }>(
@@ -93,17 +93,13 @@ export async function saveSettings(
       }
     }`,
     {
-      metafields: [
-        { ownerId: installationId, namespace: NAMESPACE, key: SETTINGS_KEY, type: "json", value: JSON.stringify(settings) },
-        {
-          ownerId: installationId,
-          namespace: NAMESPACE,
-          key: STOREFRONT_KEY,
-          type: "json",
-          // Liquid cannot read null from a json metafield: {"enabled": false} keeps the store without the app.
-          value: JSON.stringify(config ?? { enabled: false }),
-        },
-      ],
+      metafields: Object.entries(values).map(([key, value]) => ({
+        ownerId: installationId,
+        namespace: NAMESPACE,
+        key,
+        type: "json",
+        value: JSON.stringify(value),
+      })),
     },
   );
   // This instance sees the new settings at once; others within a minute
@@ -112,6 +108,71 @@ export async function saveSettings(
   if (errors.length > 0) {
     throw new Error(`Could not save the settings: ${errors.map((e) => e.message).join("; ")}`);
   }
+}
+
+/** Saves the settings and the storefront configuration built from them, both at once. */
+export async function saveSettings(
+  admin: Admin,
+  installationId: string,
+  settings: Settings,
+  tree: CategoryNode[],
+): Promise<void> {
+  await setMetafields(admin, installationId, {
+    [SETTINGS_KEY]: settings,
+    [STOREFRONT_KEY]: storefrontValue(storefrontConfig(settings, tree, APP_VERSION)),
+  });
+}
+
+/** JSON with its object keys sorted, to compare two values whatever the order Shopify returns them in. */
+export function canonical(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v,
+  );
+}
+
+/**
+ * Rebuilds the storefront configuration from the saved settings and the current main menu, and saves it when it
+ * changed: the merchant edited the menu or the title of a collection in it, or a new version of the app is running.
+ * Shopify has no webhook for menu changes, so this runs whenever the merchant opens the app and on every call of the
+ * IRIOS Media sync service to /sync (at least once an hour, and whenever it reads changed products): a menu change
+ * reaches the storefront within an hour at most, without saving the settings again. Returns the current configuration (null while IRIOS Media is disabled or not set up).
+ */
+export async function refreshStorefront(admin: Admin, shop: string): Promise<StorefrontConfig | null> {
+  const [data, tree] = await Promise.all([
+    graphql<{
+      currentAppInstallation: {
+        id: string;
+        settings: { jsonValue: unknown } | null;
+        storefront: { jsonValue: unknown } | null;
+      };
+    }>(
+      admin,
+      `#graphql
+      query IriosRefresh {
+        currentAppInstallation {
+          id
+          settings: metafield(namespace: "${NAMESPACE}", key: "${SETTINGS_KEY}") { jsonValue }
+          storefront: metafield(namespace: "${NAMESPACE}", key: "${STOREFRONT_KEY}") { jsonValue }
+        }
+      }`,
+    ),
+    loadCategoryTree(admin),
+  ]);
+  const installation = data.currentAppInstallation;
+  // Never saved: the store stays as without the app until the merchant saves the settings
+  if (!installation.settings) {
+    return null;
+  }
+  const config = storefrontConfig(readSettings(installation.settings.jsonValue), tree, APP_VERSION);
+  const value = storefrontValue(config);
+  if (canonical(installation.storefront?.jsonValue ?? null) !== canonical(value)) {
+    await setMetafields(admin, installation.id, { [STOREFRONT_KEY]: value });
+    console.info(`IRIOS Media storefront configuration refreshed for ${shop}`);
+  }
+  storefrontCache.set(shop, { at: Date.now(), config });
+  return config;
 }
 
 interface MenuItem {

@@ -8,8 +8,9 @@
 
 export const CONSENT_SHOPIFY = "shopify_privacy";
 export const CONSENT_EXTERNAL = "external";
+export const CONSENT_GOOGLE = "google_consent_mode";
 export const CONSENT_ALWAYS = "always";
-export const CONSENT_MODES = [CONSENT_SHOPIFY, CONSENT_EXTERNAL, CONSENT_ALWAYS] as const;
+export const CONSENT_MODES = [CONSENT_SHOPIFY, CONSENT_EXTERNAL, CONSENT_GOOGLE, CONSENT_ALWAYS] as const;
 export type ConsentMode = (typeof CONSENT_MODES)[number];
 
 export const POSITION_NONE = "";

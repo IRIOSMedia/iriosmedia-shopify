@@ -10,8 +10,9 @@ it without doing anything; the [releases](../../releases) list them.
 - **Settings** in the app's admin page: General (IRIOS Media domain, Store ID, consent), Privacy (sensitive categories
   from the main menu, sensitive searches), Sponsored Products, Display (Image and Video) and Push Notifications,
   validated when saving.
-- **Consent** in three modes: Shopify's customer privacy (cookie banner), an external consent platform
-  (`window.IriosShopify.setConsent(true | false)`) or always.
+- **Consent** in four modes: Shopify's customer privacy (cookie banner), an external consent platform
+  (`window.IriosShopify.setConsent(true | false)`), Google Consent Mode v2 (read from `dataLayer`: `ad_storage`
+  granted, and neither `ad_user_data` nor `ad_personalization` denied) or always.
 - **Shopper events** with consent: page, collection, product (and each variant chosen), search, add to and remove from
   the cart, cart and checkout. The consent and the IRIOS Media browser ID are kept on each order.
 - **Sponsored Products** in the search results, with the theme's own product card, and at most one at the top of the
@@ -23,3 +24,5 @@ it without doing anything; the [releases](../../releases) list them.
 - **Sync service feed** for IRIOS Media: paid orders, customers who said yes and consent withdrawals, with emails and
   phones hashed in the app, and a stock notice when an order is placed.
 - **PostgreSQL** as the app's database, in development too (`DATABASE_URL`).
+- **Menu changes reach the storefront by themselves**: the category tree is brought up to date within an hour at
+  most, or at once when the app is opened, without saving the settings again.

@@ -166,6 +166,14 @@ describe("validateSettings", () => {
     ]);
   });
 
+  it("accepts every consent mode of the other integrations", () => {
+    for (const consentMode of ["shopify_privacy", "external", "google_consent_mode", "always"]) {
+      const { errors, settings } = validateSettings({ consentMode }, categories);
+      expect(errors).toEqual([]);
+      expect(settings.consentMode).toBe(consentMode);
+    }
+  });
+
   it("reports invalid values", () => {
     const { errors } = validateSettings(
       {

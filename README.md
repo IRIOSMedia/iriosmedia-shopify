@@ -56,6 +56,12 @@ nothing is saved and the page tells you what to fix.
   - **External consent platform**: your consent tool tells the app the shopper's answer by calling
     `window.IriosShopify.setConsent(true)` or `window.IriosShopify.setConsent(false)`. A call made before the app's
     script loads is not lost.
+  - **Google Consent Mode v2**: your cookie banner sets Google Consent Mode v2, as most consent apps do (Google
+    requires it for its own ads). Nothing else to do. The shopper consents when `ad_storage` is `granted` and neither
+    `ad_user_data` nor `ad_personalization` is `denied` (a banner that doesn't set these two is judged by `ad_storage`
+    alone). Until the shopper answers there is no consent. Only the shopper's answer (a consent `update`) withdraws
+    consent: a default of `denied`, which many banners set again on every page before they apply the answer they
+    kept, is not a withdrawal.
   - **Always (consent handled elsewhere)**: only if consent is collected and applied in another way.
 
 Without consent, IRIOS Media gets no events and no identifiers, and the ads are chosen only by the page (contextual).
@@ -122,8 +128,8 @@ IRIOS Media uses two kinds of categories, and the app takes each one from a diff
 - **The categories of your pages** are the collections of your **main menu** (the menu with the handle `main-menu`),
   as they are nested there. A collection page uses its path in the menu (for example, *Sports > Hockey*), and a product
   page uses the deepest menu collection the product is in. Brands can target their ads to these categories. A
-  collection that is not in the menu is treated as a listing, not a category. If you change your menu, open the app
-  and save the settings so the change reaches your storefront.
+  collection that is not in the menu is treated as a listing, not a category. When you change your menu, the app
+  picks the change up by itself within an hour at most, or at once when you open the app.
 - **The category of each product** is its **product category** in Shopify (the standard product taxonomy you choose in
   each product, for example *Health & Beauty > Health Care > Vitamins & Supplements*). A product without one is sent
   as *Uncategorized*.

@@ -8,7 +8,7 @@
  *
  * What each module does:
  *   config       what the page printed, and whether this copy should run at all
- *   consent      the three ways to know whether the shopper consents, and the calls made before this script loaded
+ *   consent      the four ways to know whether the shopper consents, and the calls made before this script loaded
  *   context      consent and uids, and what changes when they are known
  *   scripts      loading the IRIOS tracker and loader
  *   session      the per-tab session id
@@ -23,7 +23,7 @@
  */
 import { cfg, readyCallbacks, setApi, shouldRun, state } from './config.mjs';
 import { refresh, safe } from './context.mjs';
-import { earlyCalls, storeConsent, watchShopifyConsent } from './consent.mjs';
+import { earlyCalls, storeConsent, watchConsent } from './consent.mjs';
 import { track } from './events.mjs';
 import { loadLoader } from './scripts.mjs';
 import { adUser, sessionId } from './session.mjs';
@@ -90,6 +90,6 @@ if ( shouldRun() ) {
 		// never break the storefront
 	}
 
-	watchShopifyConsent( refresh );
+	watchConsent( refresh );
 	refresh();
 }

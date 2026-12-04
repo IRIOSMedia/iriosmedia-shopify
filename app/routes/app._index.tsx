@@ -11,6 +11,7 @@ import {
   AD_UNIT_NAMES,
   CONSENT_ALWAYS,
   CONSENT_EXTERNAL,
+  CONSENT_GOOGLE,
   CONSENT_SHOPIFY,
   PUSH_AFTER_PAGES,
   PUSH_AFTER_PURCHASE,
@@ -19,7 +20,14 @@ import {
   type SettingsInput,
 } from "../irios/settings";
 import { PUSH_AVAILABLE } from "../irios/storefront";
-import { APP_VERSION, loadCategoryTree, loadSettings, saveSettings, treeIds } from "../irios/store.server";
+import {
+  APP_VERSION,
+  loadCategoryTree,
+  loadSettings,
+  refreshStorefront,
+  saveSettings,
+  treeIds,
+} from "../irios/store.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
@@ -27,6 +35,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     loadSettings(admin),
     loadCategoryTree(admin),
     db.shopFeed.findUnique({ where: { shop: session.shop } }),
+    // Opening the app brings a changed menu to the storefront at once
+    refreshStorefront(admin, session.shop),
   ]);
   return {
     settings,
@@ -252,6 +262,7 @@ export default function SettingsPage() {
               <s-option value={CONSENT_EXTERNAL}>
                 External consent platform (it calls window.IriosShopify.setConsent(true | false))
               </s-option>
+              <s-option value={CONSENT_GOOGLE}>Google Consent Mode v2 (set by your cookie banner)</s-option>
               <s-option value={CONSENT_ALWAYS}>Always (consent handled elsewhere)</s-option>
             </s-select>
           </s-stack>

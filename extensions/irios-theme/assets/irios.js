@@ -601,7 +601,10 @@
     if (cfg.consentMode === "always") {
       return Promise.resolve({ consent: true, known: true });
     }
-    if (cfg.consentMode === "external") {
+    if (cfg.consentMode === "google_consent_mode") {
+      applyConsentMode();
+    }
+    if (cfg.consentMode === "external" || cfg.consentMode === "google_consent_mode") {
       var value = cookie2(CONSENT_COOKIE);
       return Promise.resolve({ consent: value === "1", known: true });
     }
@@ -640,20 +643,94 @@
     if (cfg.consentMode !== "external") {
       return false;
     }
+    writeConsent(granted);
+    return true;
+  }
+  function writeConsent(granted) {
     var secure = window.location.protocol === "https:" ? "; Secure" : "";
     document.cookie = CONSENT_COOKIE + "=" + (granted ? "1" : "0") + "; Max-Age=31536000; path=/; SameSite=Lax" + secure;
-    return true;
   }
   function earlyCalls() {
     var early2 = window.IriosShopify;
     return early2 && early2._queued === true && Array.isArray(early2._queue) ? early2._queue.slice() : [];
   }
-  function watchShopifyConsent(onChange) {
+  function watchConsent(onChange) {
     if (cfg.consentMode === "shopify_privacy") {
       document.addEventListener("visitorConsentCollected", function() {
         onChange();
       });
     }
+    if (cfg.consentMode === "google_consent_mode") {
+      window.setInterval(function() {
+        if (applyConsentMode()) {
+          onChange();
+        }
+      }, 1e3);
+    }
+  }
+  var gcm = { layer: null, read: 0, defaults: {}, updates: {}, updated: false };
+  var SIGNALS = ["ad_storage", "ad_user_data", "ad_personalization"];
+  function consentCommand(entry) {
+    if (!entry || typeof entry !== "object" || entry[0] !== "consent") {
+      return null;
+    }
+    var type = entry[1];
+    var params = entry[2];
+    return (type === "default" || type === "update") && params && typeof params === "object" ? [type, params] : null;
+  }
+  function readConsentMode() {
+    var layer = window.dataLayer;
+    if (!Array.isArray(layer)) {
+      return;
+    }
+    if (layer !== gcm.layer) {
+      gcm.layer = layer;
+      gcm.read = 0;
+    }
+    for (; gcm.read < layer.length; gcm.read++) {
+      var command = consentCommand(layer[gcm.read]);
+      if (!command) {
+        continue;
+      }
+      SIGNALS.forEach(function(signal) {
+        var value = command[1][signal];
+        if (value !== "granted" && value !== "denied") {
+          return;
+        }
+        if (command[0] === "update") {
+          gcm.updates[signal] = value;
+          gcm.updated = true;
+        } else if (gcm.defaults[signal] !== "denied") {
+          gcm.defaults[signal] = value;
+        }
+      });
+    }
+  }
+  function consentModeAnswer() {
+    var merged = {};
+    SIGNALS.forEach(function(signal) {
+      merged[signal] = gcm.updates[signal] || gcm.defaults[signal];
+    });
+    if (!merged.ad_storage) {
+      return null;
+    }
+    return merged.ad_storage === "granted" && merged.ad_user_data !== "denied" && merged.ad_personalization !== "denied";
+  }
+  function applyConsentMode() {
+    if (cfg.consentMode !== "google_consent_mode") {
+      return false;
+    }
+    readConsentMode();
+    var answer = consentModeAnswer();
+    var stored = cookie2(CONSENT_COOKIE);
+    if (answer === null || !gcm.updated && (answer === false || stored === "1" || stored === "0")) {
+      return false;
+    }
+    if (stored === (answer ? "1" : "0")) {
+      return false;
+    }
+    writeConsent(answer);
+    return true;
   }
 
   // storefront/src/scripts.mjs
@@ -1598,7 +1675,7 @@
       }
     } catch (e) {
     }
-    watchShopifyConsent(refresh);
+    watchConsent(refresh);
     refresh();
   }
   var early;

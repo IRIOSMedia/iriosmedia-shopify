@@ -56,6 +56,17 @@ const disconnect = () => observers.splice(0).forEach((o) => o.disconnect());
 afterEach(disconnect);
 afterAll(disconnect);
 
+// Timers of a page (Google Consent Mode's watch) must not act on the next one
+const intervals = [];
+const nativeSetInterval = window.setInterval.bind(window);
+window.setInterval = (...args) => {
+  const id = nativeSetInterval(...args);
+  intervals.push(id);
+  return id;
+};
+const clearIntervals = () => intervals.splice(0).forEach((id) => window.clearInterval(id));
+afterEach(clearIntervals);
+
 export const tick = async (times = 10) => {
   for (let i = 0; i < times; i++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
