@@ -125,6 +125,29 @@ describe("Display", () => {
     expect(grid.previousElementSibling.querySelector(".irios-sponsored-label").textContent).toContain("Sponsored");
   });
 
+  it("places the product positions in Horizon's markup without theme selectors", async () => {
+    const { auctions } = await openPage({
+      store: display([
+        { tag: "pdp-main", type: "banner", device: "all", adUnit: 5, auth: "z", position: "product_before_description" },
+        { tag: "pdp-secondary", type: "banner", device: "all", adUnit: 6, auth: "w", position: "product_before_related" },
+      ]),
+      page: {
+        type: "PRODUCT_DETAIL",
+        shopifyType: "product",
+        product: { id: 5, collections: [11], selectedVariant: 51, variants: [{ id: 51, price: 1000, available: true }] },
+      },
+      consent: false,
+      html:
+        '<div class="product-details"><rte-formatter class="rte" id="description">Warm</rte-formatter></div>' +
+        '<product-recommendations data-intent="complementary"></product-recommendations>' +
+        '<product-recommendations data-intent="related" id="related"></product-recommendations>',
+      ads: banners,
+    });
+    expect(auctions[0]).toMatchObject({ pageType: "PRODUCT_DETAIL", adUnits: [{ id: 5 }, { id: 6 }] });
+    expect(document.getElementById("description").previousElementSibling.getAttribute("data-tag")).toBe("pdp-main");
+    expect(document.getElementById("related").previousElementSibling.getAttribute("data-tag")).toBe("pdp-secondary");
+  });
+
   it("removes a slot IRIOS has no ad for, so it leaves no gap", async () => {
     await openPage({
       store: display([{ tag: "plp-top", type: "banner", device: "all", adUnit: 3, auth: "x", position: "category_before_products" }]),

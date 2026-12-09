@@ -1178,8 +1178,8 @@
   var PRODUCT_POSITIONS = ["product_before_description", "product_before_related"];
   var SIDEBAR_SELECTOR = selector("sidebar", ".facets-vertical aside.facets-wrapper, aside.facets-wrapper");
   var LISTING_CONTROLS_SELECTOR = selector("listingControls", ".pagination-wrapper, nav.pagination");
-  var DESCRIPTION_SELECTOR = selector("description", ".product__description, .product__accordion");
-  var RELATED_SELECTOR = selector("related", "product-recommendations.related-products, .related-products");
+  var DESCRIPTION_SELECTOR = selector("description", ".product__description, .product__accordion, .product-details rte-formatter");
+  var RELATED_SELECTOR = selector("related", 'product-recommendations.related-products, .related-products, product-recommendations[data-intent="related"]');
   function forThisDevice(device) {
     return !device || device === "all" || window.innerWidth >= DESKTOP_FROM === (device === "desktop");
   }

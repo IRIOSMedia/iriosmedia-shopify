@@ -18,11 +18,11 @@ import { adUser } from './session.mjs';
 export var DESKTOP_FROM = 768;
 export var CATEGORY_POSITIONS = [ 'category_sidebar', 'category_before_products', 'category_in_grid', 'category_after_products' ];
 export var PRODUCT_POSITIONS = [ 'product_before_description', 'product_before_related' ];
-// Where each position goes, in Dawn (Shopify's standard theme); other themes change them in the app embed settings
+// Where each position goes, in Dawn and Horizon (Shopify's standard themes); other themes change them in the app embed settings
 export var SIDEBAR_SELECTOR = selector( 'sidebar', '.facets-vertical aside.facets-wrapper, aside.facets-wrapper' );
 export var LISTING_CONTROLS_SELECTOR = selector( 'listingControls', '.pagination-wrapper, nav.pagination' );
-export var DESCRIPTION_SELECTOR = selector( 'description', '.product__description, .product__accordion' );
-export var RELATED_SELECTOR = selector( 'related', 'product-recommendations.related-products, .related-products' );
+export var DESCRIPTION_SELECTOR = selector( 'description', '.product__description, .product__accordion, .product-details rte-formatter' );
+export var RELATED_SELECTOR = selector( 'related', 'product-recommendations.related-products, .related-products, product-recommendations[data-intent="related"]' );
 export function forThisDevice( device ) {
 	return ! device || device === 'all' || ( window.innerWidth >= DESKTOP_FROM ) === ( device === 'desktop' );
 }

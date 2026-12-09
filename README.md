@@ -184,11 +184,11 @@ product that runs out stops being advertised within seconds.
 4. If nothing shows, check that the **IRIOS Media** app embed is on, that IRIOS Media is enabled with its domain and
    Store ID, and that the page has a type the ads need (a product page needs its product in a menu collection).
 
-## Themes other than Dawn
+## Themes other than Dawn and Horizon
 
-The app works out of the box with Dawn, Shopify's standard theme, and themes based on it. If your theme names its
-parts differently, tell the app what each part is called in the settings of the **IRIOS Media** app embed (theme
-editor). Each setting is a CSS selector; leave it empty to use Dawn's:
+The app works out of the box with Dawn and Horizon, Shopify's standard themes, and themes based on them. If your theme
+names its parts differently, tell the app what each part is called in the settings of the **IRIOS Media** app embed
+(theme editor). Each setting is a CSS selector; leave it empty to use the standard ones:
 
 - **Product grid** and **Product item**: needed for Sponsored Products, which go inside the results, and for the
   placements in and around collection grids.

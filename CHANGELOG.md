@@ -20,7 +20,8 @@ it without doing anything; the [releases](../../releases) list them.
 - **Display ads** (image and video) at the automatic positions of collection and product pages, and anywhere with the
   **IRIOS Media banner** theme block. A banner wider than its spot is scaled down to fit.
 - **"About this ad"** on every ad, in English and Spanish.
-- **Theme selectors** in the settings of the app embed, for themes other than Dawn.
+- **Theme selectors** in the settings of the app embed, for themes other than Dawn and Horizon (Dawn's and Horizon's
+  product description and related products are found without them).
 - **Sync service feed** for IRIOS Media: paid orders, customers who said yes and consent withdrawals, with emails and
   phones hashed in the app, and a stock notice when an order is placed.
 - **PostgreSQL** as the app's database, in development too (`DATABASE_URL`).
