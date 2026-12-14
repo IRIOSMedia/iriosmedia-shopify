@@ -1,6 +1,6 @@
 import { addLabel, trackAd } from './ad-info.mjs';
 import { cfg, current, selector, state } from './config.mjs';
-import { formatPrice, handleOf, requestAds, sizedImage } from './search-ads.mjs';
+import { formatPrice, handleOf, requestAds, sizedImage, titlesOf } from './search-ads.mjs';
 
 // ---- Search dropdown (SEARCH_BAR) ------------------------------------------------------------------------------
 //
@@ -14,8 +14,8 @@ import { formatPrice, handleOf, requestAds, sizedImage } from './search-ads.mjs'
 export var LIVE_HOLD_MS = 600;
 export var LIVE_DELAY_MS = 250;
 export var SEARCH_INPUT = selector( 'searchInput', 'input[name="q"]' );
-export var LIVE_LIST = selector( 'liveSearchList', '#predictive-search-results-products-list, .predictive-search__results-list' );
-export var LIVE_TITLE = selector( 'liveSearchTitle', '.predictive-search__item-heading, h3' );
+export var LIVE_LIST = selector( 'liveSearchList', '#predictive-search-results-products-list, .predictive-search__results-list, .predictive-search-results__list' );
+export var LIVE_TITLE = selector( 'liveSearchTitle', '.predictive-search__item-heading, h3, .resource-card__title, a .visually-hidden' );
 
 export var live = { ads: {}, typedInput: null, timer: null, prefetch: null };
 
@@ -45,10 +45,9 @@ export function fillRow( template, product ) {
 	Array.prototype.forEach.call( row.querySelectorAll( 'a[href]' ), function ( a ) {
 		a.setAttribute( 'href', product.url );
 	} );
-	var title = row.querySelector( LIVE_TITLE );
-	if ( title ) {
+	titlesOf( row, LIVE_TITLE ).forEach( function ( title ) {
 		title.textContent = product.title;
-	}
+	} );
 	var img = row.querySelector( 'img' );
 	if ( img ) {
 		if ( product.image ) {
@@ -113,7 +112,7 @@ export function scanLiveSearch() {
 			} );
 			var row = fillRow( template, ad.product );
 			list.insertBefore( row, list.firstChild );
-			addLabel( row, ad.response );
+			addLabel( row, ad.response, LIVE_TITLE );
 			trackAd( row, ad.response, 'SEARCH_BAR' );
 		} )
 		.catch( function () {} )

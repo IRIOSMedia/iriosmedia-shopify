@@ -63,6 +63,49 @@ describe("Sponsored Products", () => {
     expect(document.documentElement.classList.contains("irios-ads-ready")).toBe(true);
   });
 
+  it("uses Horizon's product card and hides its organic result", async () => {
+    const horizonCard = (handle, title) => `
+      <li class="product-grid__item">
+        <product-card class="product-card">
+          <a class="product-card__link" href="/products/${handle}"><span class="visually-hidden">${title}</span></a>
+          <div class="product-card__content">
+            <div class="card-gallery"><a class="contents" href="/products/${handle}"><img class="product-media__image" src="//cdn.example/${handle}.jpg"></a>
+              <quick-add-component class="quick-add"><form><input name="id" value="1"><button>Add</button></form></quick-add-component></div>
+            <h3 class="product-grid-view-zoom-out--details" style="display:none">${title}</h3>
+            <a class="contents user-select-text" href="/products/${handle}"><div class="text-block rte"><p>${title}</p></div></a>
+            <product-price class="text-block"><span class="price">€1,00</span></product-price>
+          </div>
+        </product-card>
+      </li>`;
+    await openPage({
+      store: { sponsored: [{ adUnit: 7, auth: "a", positions: [1] }] },
+      page: { type: "SEARCH", shopifyType: "search", search: "stick" },
+      consent: false,
+      html: `<ul class="product-grid">${horizonCard("puck", "Puck")}${horizonCard("stick", "Stick")}</ul>`,
+      ads: () => [winner(222, "stick")],
+      routes: {
+        "/products/stick.js": () => ({
+          handle: "stick",
+          title: "Carbon stick",
+          featured_image: "//cdn.example/stick.jpg",
+          variants: [{ id: 222, price: 15900, available: true }],
+        }),
+      },
+    });
+    await tick();
+    const items = [...document.querySelectorAll(".product-grid > li")];
+    const ad = items[0];
+    expect(ad.classList.contains("product-grid__item")).toBe(true);
+    expect(ad.classList.contains("irios-sponsored")).toBe(true);
+    expect(ad.querySelector("a.user-select-text p").textContent).toBe("Carbon stick");
+    expect(ad.querySelector("h3").textContent).toBe("Carbon stick");
+    expect(ad.querySelector(".price").textContent).toContain("159");
+    expect(ad.querySelector("form, .quick-add")).toBeNull();
+    // The label goes above the name the shopper sees, not the hidden one of the zoomed-out view
+    expect(ad.querySelector(".irios-sponsored-label").nextElementSibling.tagName).toBe("P");
+    expect(items.find((el) => !el.classList.contains("irios-sponsored") && el.textContent.includes("Stick")).style.display).toBe("none");
+  });
+
   it("does not show a product the store does not show", async () => {
     await openPage({
       store: { sponsored: [{ adUnit: 7, auth: "a", positions: [1] }] },
@@ -123,6 +166,19 @@ describe("Display", () => {
     expect(grid.previousElementSibling.getAttribute("data-tag")).toBe("plp-top");
     expect(grid.children[1].classList.contains("irios-banner-grid-item")).toBe(true);
     expect(grid.previousElementSibling.querySelector(".irios-sponsored-label").textContent).toContain("Sponsored");
+  });
+
+  it("places the in-grid banner among Horizon's product items", async () => {
+    const item = (h) => `<li class="product-grid__item"><a href="/products/${h}">${h}</a></li>`;
+    await openPage({
+      store: display([{ tag: "plp-in-grid", type: "banner", device: "all", adUnit: 4, auth: "y", position: "category_in_grid" }]),
+      page: { type: "CATEGORY", shopifyType: "collection", collection: 11 },
+      consent: false,
+      html: `<ul class="product-grid"><script></script>${item("puck")}${item("stick")}${item("helmet")}</ul>`,
+      ads: banners,
+    });
+    const children = [...document.querySelector(".product-grid").children].filter((el) => el.tagName !== "SCRIPT");
+    expect(children[1].classList.contains("irios-banner-grid-item")).toBe(true);
   });
 
   it("places the product positions in Horizon's markup without theme selectors", async () => {
@@ -246,6 +302,39 @@ describe("search dropdown", () => {
     expect(rows[0].id).toBe("");
     expect(rows.find((r) => r.id === "item-stick").style.display).toBe("none");
     expect(document.getElementById("predictive-search-results-products-list").style.opacity).toBe("");
+  });
+
+  it("puts the sponsored product in Horizon's dropdown, with its card's name", async () => {
+    const horizonRow = (h) => `<li class="predictive-search-results__card" id="item-${h}"><product-component class="resource-card__wrapper"><div class="resource-card"><a class="resource-card__link" href="/products/${h}?_pos=1"><span class="visually-hidden">${h}</span></a><div class="resource-card__media"><img class="resource-card__image" src="//cdn.example/${h}.jpg"></div><div class="resource-card__content"><p class="resource-card__title">${h}</p><div><span class="price">€1,00</span></div></div></div></product-component></li>`;
+    await openPage({
+      store: { sponsored: [{ adUnit: 7, auth: "a", positions: [1] }] },
+      page: { type: "HOMEPAGE", shopifyType: "index" },
+      consent: false,
+      html: dropdown,
+      ads: (request) => (request.pageType === "SEARCH_BAR" ? [winner(222, "stick")] : []),
+      routes: {
+        "/products/stick.js": () => ({
+          handle: "stick",
+          title: "Carbon stick",
+          featured_image: "//cdn.example/stick.jpg",
+          variants: [{ id: 222, price: 15900, available: true }],
+        }),
+      },
+    });
+    const input = document.querySelector('input[name="q"]');
+    input.value = "stick";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await wait(300);
+    document.getElementById("predictive-search-results").innerHTML =
+      `<ul class="predictive-search-results__list">${horizonRow("puck")}${horizonRow("stick")}</ul>`;
+    await wait(100);
+    await tick();
+    const rows = [...document.querySelectorAll(".predictive-search-results__list > li")];
+    expect(rows[0].classList.contains("irios-sponsored")).toBe(true);
+    expect(rows[0].querySelector(".resource-card__title").textContent).toBe("Carbon stick");
+    expect(rows[0].querySelector(".visually-hidden").textContent).toBe("Carbon stick");
+    expect(rows[0].querySelector(".irios-sponsored-label").nextElementSibling.className).toBe("resource-card__title");
+    expect(rows.find((r) => r.id === "item-stick").style.display).toBe("none");
   });
 
   it("asks nothing when the dropdown shows no products", async () => {

@@ -779,8 +779,8 @@
 
   // storefront/src/search-ads.mjs
   var GRID_SELECTOR = selector("grid", "#product-grid, .product-grid");
-  var ITEM_SELECTOR = selector("item", ".grid__item");
-  var TITLE_SELECTOR = selector("title", ".card__heading, .card-information__text, h3, h2");
+  var ITEM_SELECTOR = selector("item", ".grid__item, .product-grid__item");
+  var TITLE_SELECTOR = selector("title", ".card__heading, .card-information__text, h3, h2, .product-card a.user-select-text p");
   var PRICE_SELECTOR = selector("price", ".price");
   var REVEAL_CLASS = "irios-ads-ready";
   function nativeOf(ad) {
@@ -797,6 +797,18 @@
     } catch (e) {
       return null;
     }
+  }
+  function titlesOf(item, titleSelector) {
+    return Array.prototype.slice.call(item.querySelectorAll(titleSelector || TITLE_SELECTOR));
+  }
+  function visibleTitle(item, titleSelector) {
+    var titles = titlesOf(item, titleSelector);
+    var shown = titles.filter(function(el) {
+      return !el.closest(".visually-hidden") && window.getComputedStyle(el).display !== "none";
+    });
+    return shown.filter(function(el) {
+      return el.getClientRects().length > 0;
+    })[0] || shown[0] || null;
   }
   function itemHandle(item) {
     var link = item.querySelector('a[href*="/products/"]');
@@ -903,11 +915,9 @@
     Array.prototype.forEach.call(item.querySelectorAll("a[href]"), function(a) {
       a.setAttribute("href", product.url);
     });
-    var heading = item.querySelector(TITLE_SELECTOR);
-    var titleHolder = heading && (heading.querySelector("a") || heading);
-    if (titleHolder) {
-      titleHolder.textContent = product.title;
-    }
+    titlesOf(item).forEach(function(heading) {
+      (heading.querySelector("a") || heading).textContent = product.title;
+    });
     var images = item.querySelectorAll("img");
     Array.prototype.forEach.call(images, function(img, i) {
       if (i === 0 && product.image) {
@@ -1120,13 +1130,13 @@
       ok.focus();
     }
   }
-  function addLabel(item, response) {
+  function addLabel(item, response, titleSelector) {
     var label = document.createElement("span");
     label.className = "irios-sponsored-label";
     label.textContent = cfg.sponsoredLabel || "Sponsored";
     label.appendChild(adInfoButton(response));
     label.style.cssText = "display:block;white-space:nowrap;font-size:0.75em;opacity:0.7;margin:0.25em 0;";
-    var title = item.querySelector(TITLE_SELECTOR);
+    var title = visibleTitle(item, titleSelector);
     if (title && title.parentNode) {
       var style = window.getComputedStyle(title);
       label.style.textAlign = style.textAlign || "";
@@ -1489,8 +1499,8 @@
   var LIVE_HOLD_MS = 600;
   var LIVE_DELAY_MS = 250;
   var SEARCH_INPUT = selector("searchInput", 'input[name="q"]');
-  var LIVE_LIST = selector("liveSearchList", "#predictive-search-results-products-list, .predictive-search__results-list");
-  var LIVE_TITLE = selector("liveSearchTitle", ".predictive-search__item-heading, h3");
+  var LIVE_LIST = selector("liveSearchList", "#predictive-search-results-products-list, .predictive-search__results-list, .predictive-search-results__list");
+  var LIVE_TITLE = selector("liveSearchTitle", ".predictive-search__item-heading, h3, .resource-card__title, a .visually-hidden");
   var live = { ads: {}, typedInput: null, timer: null, prefetch: null };
   function liveUnits() {
     return cfg && cfg.sponsored && cfg.sponsored.liveSearch;
@@ -1517,10 +1527,9 @@
     Array.prototype.forEach.call(row.querySelectorAll("a[href]"), function(a) {
       a.setAttribute("href", product.url);
     });
-    var title = row.querySelector(LIVE_TITLE);
-    if (title) {
+    titlesOf(row, LIVE_TITLE).forEach(function(title) {
       title.textContent = product.title;
-    }
+    });
     var img = row.querySelector("img");
     if (img) {
       if (product.image) {
@@ -1585,7 +1594,7 @@
       });
       var row = fillRow(template, ad.product);
       list.insertBefore(row, list.firstChild);
-      addLabel(row, ad.response);
+      addLabel(row, ad.response, LIVE_TITLE);
       trackAd(row, ad.response, "SEARCH_BAR");
     }).catch(function() {
     }).then(release);

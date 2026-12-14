@@ -13,8 +13,8 @@ import { adUser } from './session.mjs';
 // click are tracked with IriosTracker (bundled in irios-loader.js). Without consent the ads are contextual.
 
 export var GRID_SELECTOR = selector( 'grid', '#product-grid, .product-grid' );
-export var ITEM_SELECTOR = selector( 'item', '.grid__item' );
-export var TITLE_SELECTOR = selector( 'title', '.card__heading, .card-information__text, h3, h2' );
+export var ITEM_SELECTOR = selector( 'item', '.grid__item, .product-grid__item' );
+export var TITLE_SELECTOR = selector( 'title', '.card__heading, .card-information__text, h3, h2, .product-card a.user-select-text p' );
 export var PRICE_SELECTOR = selector( 'price', '.price' );
 export var REVEAL_CLASS = 'irios-ads-ready';
 
@@ -37,6 +37,26 @@ export function handleOf( url ) {
 	} catch ( e ) {
 		return null;
 	}
+}
+
+/**
+ * The product names of a card. A theme may print the name more than once (Horizon keeps a hidden one for its zoomed-out
+ * view): all of them are the product's.
+ */
+export function titlesOf( item, titleSelector ) {
+	return Array.prototype.slice.call( item.querySelectorAll( titleSelector || TITLE_SELECTOR ) );
+}
+
+/**
+ * The name the shopper sees: the first one on screen, or the first one where there is no layout to tell. Never the copy
+ * for screen readers.
+ */
+export function visibleTitle( item, titleSelector ) {
+	var titles = titlesOf( item, titleSelector );
+	var shown = titles.filter( function ( el ) {
+		return ! el.closest( '.visually-hidden' ) && window.getComputedStyle( el ).display !== 'none';
+	} );
+	return shown.filter( function ( el ) { return el.getClientRects().length > 0; } )[ 0 ] || shown[ 0 ] || null;
 }
 
 /** Handle of the product of a result card: its first link to a product page. */
@@ -161,11 +181,9 @@ export function fillCard( template, product ) {
 	Array.prototype.forEach.call( item.querySelectorAll( 'a[href]' ), function ( a ) {
 		a.setAttribute( 'href', product.url );
 	} );
-	var heading = item.querySelector( TITLE_SELECTOR );
-	var titleHolder = heading && ( heading.querySelector( 'a' ) || heading );
-	if ( titleHolder ) {
-		titleHolder.textContent = product.title;
-	}
+	titlesOf( item ).forEach( function ( heading ) {
+		( heading.querySelector( 'a' ) || heading ).textContent = product.title;
+	} );
 	var images = item.querySelectorAll( 'img' );
 	Array.prototype.forEach.call( images, function ( img, i ) {
 		if ( i === 0 && product.image ) {

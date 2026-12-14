@@ -1,6 +1,6 @@
 import { cfg } from './config.mjs';
 import { loadLoader } from './scripts.mjs';
-import { TITLE_SELECTOR, nativeOf } from './search-ads.mjs';
+import { nativeOf, visibleTitle } from './search-ads.mjs';
 import { adUser } from './session.mjs';
 
 // ---- "About this ad" (DSA, art. 26(1)) ----------------------------------------------------------------------
@@ -99,13 +99,13 @@ export function showAdInfo( response ) {
 }
 
 /** "Sponsored ⓘ" above the product name, with the name's alignment and color. */
-export function addLabel( item, response ) {
+export function addLabel( item, response, titleSelector ) {
 	var label = document.createElement( 'span' );
 	label.className = 'irios-sponsored-label';
 	label.textContent = cfg.sponsoredLabel || 'Sponsored';
 	label.appendChild( adInfoButton( response ) );
 	label.style.cssText = 'display:block;white-space:nowrap;font-size:0.75em;opacity:0.7;margin:0.25em 0;';
-	var title = item.querySelector( TITLE_SELECTOR );
+	var title = visibleTitle( item, titleSelector );
 	if ( title && title.parentNode ) {
 		var style = window.getComputedStyle( title );
 		label.style.textAlign = style.textAlign || '';
