@@ -61,7 +61,8 @@ nothing is saved and the page tells you what to fix.
     `ad_user_data` nor `ad_personalization` is `denied` (a banner that doesn't set these two is judged by `ad_storage`
     alone). Until the shopper answers there is no consent. Only the shopper's answer (a consent `update`) withdraws
     consent: a default of `denied`, which many banners set again on every page before they apply the answer they
-    kept, is not a withdrawal.
+    kept, is not a withdrawal. If the shopper has several tabs of your store open, the answer they give in one tab
+    applies to all of them within a second.
   - **Always (consent handled elsewhere)**: only if consent is collected and applied in another way.
 
 Without consent, IRIOS Media gets no events and no identifiers, and the ads are chosen only by the page (contextual).
@@ -148,7 +149,9 @@ key of the **Sync service** section, and sends each purchase once. What it reads
 - **Never** an order with a product of a sensitive category.
 - **Customers who said yes** to IRIOS Media while logged in, even if they haven't bought anything, with their hashed
   identifiers. A customer's latest answer counts: buying without accepting counts as a no.
-- **Consent withdrawals**, so IRIOS Media erases that shopper's data.
+- **Consent withdrawals**, so IRIOS Media erases that shopper's data. A customer who had said yes and then places an
+  order without consent, for example from another browser where they never accepted the cookies, withdraws it too:
+  the order is sent without identifiers and the app notes a withdrawal of that customer, so IRIOS Media erases them.
 
 **Orders older than 60 days.** Shopify only lets apps read the orders of the last 60 days unless they ask for an extra
 permission, which this app does not ask for. So IRIOS Media can only get your purchase history from the last 60 days

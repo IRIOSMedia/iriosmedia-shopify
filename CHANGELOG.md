@@ -24,6 +24,10 @@ it without doing anything; the [releases](../../releases) list them.
   grid and its cards, the search dropdown, and the product description and related products are found without them).
 - **Sync service feed** for IRIOS Media: paid orders, customers who said yes and consent withdrawals, with emails and
   phones hashed in the app, and a stock notice when an order is placed.
+- **Buying without consent after a "yes" erases the customer in IRIOS Media.** A customer who had consented and then
+  places an order without consent, for example from another browser where they never accepted the cookies, withdraws
+  their consent: the app notes the withdrawal, as when it is withdrawn on the storefront, and IRIOS Media erases what
+  it holds about them.
 - **PostgreSQL** as the app's database, in development too (`DATABASE_URL`).
 - **Menu changes reach the storefront by themselves**: the category tree is brought up to date within an hour at
   most, or at once when the app is opened, without saving the settings again.

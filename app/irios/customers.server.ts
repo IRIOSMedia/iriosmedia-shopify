@@ -109,21 +109,30 @@ export async function answerOf(db: PrismaClient, shop: string, customerId: strin
 /**
  * Stores the customer's latest answer. at: when they gave it (an order's answer counts only if it is newer than the
  * one stored). A change moves changedAt, so the sync service reads the customer again.
+ *
+ * @returns the answer it replaced (null: none) when the stored answer changed; undefined when it did not
  */
-export async function rememberAnswer(db: PrismaClient, shop: string, customerId: string, consent: boolean, at = new Date()) {
+export async function rememberAnswer(
+  db: PrismaClient,
+  shop: string,
+  customerId: string,
+  consent: boolean,
+  at = new Date(),
+): Promise<boolean | null | undefined> {
   const current = await db.customerConsent.findUnique({ where: { shop_customerId: { shop, customerId } } });
   if (current && current.answeredAt > at) {
-    return;
+    return undefined;
   }
   if (current && current.consent === consent) {
     await db.customerConsent.update({ where: { shop_customerId: { shop, customerId } }, data: { answeredAt: at } });
-    return;
+    return undefined;
   }
   await db.customerConsent.upsert({
     where: { shop_customerId: { shop, customerId } },
     create: { shop, customerId, consent, answeredAt: at, changedAt: new Date() },
     update: { consent, answeredAt: at, changedAt: new Date() },
   });
+  return current ? current.consent : null;
 }
 
 /** The customer's account changed: a customer who said yes is read again by the sync service. */
