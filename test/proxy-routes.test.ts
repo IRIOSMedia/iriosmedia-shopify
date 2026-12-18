@@ -95,3 +95,33 @@ describe("POST /apps/irios/revocations", () => {
     expect(revocations.recordRevocation).toHaveBeenCalledWith({}, SHOP, { id: "7", uids: UIDS, previousAnswer: true }, null);
   });
 });
+
+describe("GET /apps/irios/irios-sw.js", async () => {
+  const { loader: serviceWorker } = await import("../app/routes/proxy.irios-sw[.]js");
+  const PUSH = { adUnit: 11, auth: "z", trigger: "after_pages", afterPages: 2, repeatDays: 30 };
+  const shopName = (name: string) => ({
+    graphql: async () => ({ json: async () => ({ data: { shop: { name } } }) }),
+  });
+  const get = async () => {
+    const response = await serviceWorker({ request: new Request("https://app.example/proxy/irios-sw.js") } as never);
+    return { status: response.status, body: await response.text(), headers: response.headers };
+  };
+
+  it("serves the IRIOS service worker as JavaScript, with the store's name for notifications without a title", async () => {
+    proxy.request = { shop: SHOP, admin: shopName("Hockey <Shop>"), customerId: null, config: { push: PUSH }, body: {} };
+    const result = await get();
+    expect(result.status).toBe(200);
+    expect(result.headers.get("Content-Type")).toBe("application/javascript; charset=utf-8");
+    expect(result.headers.get("Cache-Control")).toBe("no-cache, max-age=0");
+    expect(result.body.startsWith('self.IRIOS_DEFAULTS = {"title":"Hockey \\u003cShop\\u003e"};\n')).toBe(true);
+    expect(result.body).toContain("self.addEventListener( 'push'");
+    expect(result.body).toContain("showNotification");
+  });
+
+  it("404 without push notifications, or when the app is not configured in the shop", async () => {
+    proxy.request = { shop: SHOP, admin: shopName("Shop"), customerId: null, config: { push: null }, body: {} };
+    expect((await get()).status).toBe(404);
+    proxy.request = null;
+    expect((await get()).status).toBe(404);
+  });
+});

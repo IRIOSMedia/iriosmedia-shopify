@@ -1,6 +1,7 @@
 import { SESSION_KEY, cfg, state } from './config.mjs';
 import { flush } from './events.mjs';
 import { revoke } from './revoke.mjs';
+import { cancelPush } from './push.mjs';
 
 // ---- IRIOS scripts -------------------------------------------------------------------------------------------
 
@@ -42,6 +43,7 @@ export function stop( withdrawn ) {
 	state.uids = [];
 	state.queue = [];
 	state.trackerReady = false;
+	cancelPush();
 	document.cookie = 'irsUserData=; Max-Age=0; path=/';
 	if ( withdrawn ) {
 		revoke();

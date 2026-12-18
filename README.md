@@ -38,6 +38,9 @@ When you install the app, Shopify asks you to accept these permissions. This is 
 | Read orders and customers | Gives IRIOS Media your paid orders and the customers who accepted its cookies. Emails and phone numbers are turned into a one-way code (hashed) inside the app before IRIOS Media reads them: names, emails, phones and addresses never reach IRIOS Media |
 | App proxy | Serves the small storefront endpoints the app needs, under `/apps/irios` on your own domain |
 | Storefront API (read published products and their stock) | Lets IRIOS Media read your catalog the same way your storefront shows it. This access cannot read orders or customers |
+| Web pixels and customer events | Adds the app's web pixel to your checkout. It only notes in the shopper's browser that an order was placed, so the push notifications invitation can be shown after a purchase. It reads nothing about the shopper, sends nothing anywhere and only runs with the shopper's marketing consent |
+
+Stores that installed version 1.0.0 are asked to accept the web pixel permission the next time they open the app.
 
 ## Settings
 
@@ -121,8 +124,12 @@ only with consent, and never on a sensitive page.
   **After a number of pages** of the visit.
 - **Ask again after (days)**: only after a shopper says no. 0 asks on every visit.
 
-The app serves the notification script (service worker) for you, under `/apps/irios/` on your own domain: there is
-nothing to upload to your theme.
+The app serves the notification script (service worker) for you, at `/apps/irios/irios-sw.js` on your own domain:
+there is nothing to upload to your theme. Give that path to IRIOS Media as your store's service worker.
+
+**After a purchase** needs the app's web pixel, which the app turns on by itself when you open it. Shopify only runs
+it with the shopper's marketing consent: with **External consent platform** or **Google Consent Mode**, use **After a
+number of pages** if your consent platform does not pass its answer to Shopify's customer privacy.
 
 ### Sync service
 

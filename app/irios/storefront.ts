@@ -75,12 +75,6 @@ export function flattenCategories(
   return result;
 }
 
-/**
- * Push notifications stay off on Shopify for now: the service worker can only be served under /apps/irios/, so it
- * does not control the store's pages, and the IRIOS Media loader needs one that does.
- */
-export const PUSH_AVAILABLE = false;
-
 export function storefrontConfig(
   settings: Settings,
   tree: CategoryNode[],
@@ -120,7 +114,7 @@ export function storefrontConfig(
           }
         : null,
     push:
-      PUSH_AVAILABLE && settings.pushEnabled && settings.pushAdUnit !== null && settings.pushAuth !== ""
+      settings.pushEnabled && settings.pushAdUnit !== null && settings.pushAuth !== ""
         ? {
             adUnit: settings.pushAdUnit,
             auth: settings.pushAuth,

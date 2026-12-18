@@ -63,13 +63,16 @@ describe("storefrontConfig", () => {
     expect(config).toMatchObject({ version: "1.0.0", jsDomain: "shop.iriosmedia.online", storeId: "42" });
   });
 
-  it("leaves disabled sections and push out", () => {
-    const config = storefrontConfig(
-      { ...configured, pushEnabled: true, pushAdUnit: 9, pushAuth: "p" },
-      tree,
-      "1.0.0",
-    );
+  it("leaves disabled sections out", () => {
+    const config = storefrontConfig({ ...configured, pushEnabled: false, pushAdUnit: 9, pushAuth: "p" }, tree, "1.0.0");
     expect(config).toMatchObject({ sponsored: null, display: null, push: null });
+  });
+
+  it("includes push with its ad unit, authorization and trigger", () => {
+    const config = storefrontConfig({ ...configured, pushEnabled: true, pushAdUnit: 9, pushAuth: "p" }, tree, "1.0.0");
+    expect(config?.push).toMatchObject({ adUnit: 9, auth: "p", trigger: "after_purchase", afterPages: 2, repeatDays: 30 });
+    // Without its ad unit or authorization, nothing
+    expect(storefrontConfig({ ...configured, pushEnabled: true, pushAdUnit: null, pushAuth: "p" }, tree, "1.0.0")?.push).toBeNull();
   });
 });
 

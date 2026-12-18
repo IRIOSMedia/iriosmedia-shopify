@@ -54,14 +54,14 @@
   function fromCents(cents) {
     return typeof cents === "number" && isFinite(cents) ? Math.round(cents) / 100 : void 0;
   }
-  function buildConfig(store, page, texts) {
-    if (!store || !store.jsDomain || !store.storeId) {
+  function buildConfig(store2, page, texts) {
+    if (!store2 || !store2.jsDomain || !store2.storeId) {
       return null;
     }
     page = page || {};
     texts = texts || {};
-    var categories = store.categories || {};
-    var proxy = store.proxyPath || "/apps/irios";
+    var categories = store2.categories || {};
+    var proxy = store2.proxyPath || "/apps/irios";
     var pageType = page.type || "";
     var category = null;
     var product = page.product || null;
@@ -100,13 +100,13 @@
     } else if (pageType === "SEARCH") {
       context = searchQuery ? { pageType: pageType, searchQuery: searchQuery } : { pageType: "" };
     }
-    var label = store.sponsoredLabel || texts.sponsored || "Sponsored";
-    var display = store.display || null;
+    var label = store2.sponsoredLabel || texts.sponsored || "Sponsored";
+    var display = store2.display || null;
     return {
-      version: store.version || "",
-      jsDomain: store.jsDomain,
-      storeId: String(store.storeId),
-      consentMode: store.consentMode || "shopify_privacy",
+      version: store2.version || "",
+      jsDomain: store2.jsDomain,
+      storeId: String(store2.storeId),
+      consentMode: store2.consentMode || "shopify_privacy",
       language: normalizeLanguage(page.language),
       currency: page.currency || "",
       loggedIn: page.customer === true,
@@ -116,14 +116,21 @@
       variants: product ? (product.variants || []).map(function(v) {
         return { id: v.id, price: fromCents(v.price), available: !!v.available, sensitive: sensitivePage2 };
       }) : [],
-      sensitive: { page: sensitivePage2, searches: !!store.sensitiveSearches, any: hasSensitive(categories) },
-      sponsored: store.sponsored && store.sponsored.length ? { units: store.sponsored, label: label, liveSearch: liveSearchUnits(store.sponsored) } : null,
+      sensitive: { page: sensitivePage2, searches: !!store2.sensitiveSearches, any: hasSensitive(categories) },
+      sponsored: store2.sponsored && store2.sponsored.length ? { units: store2.sponsored, label: label, liveSearch: liveSearchUnits(store2.sponsored) } : null,
       sponsoredLabel: label,
       display: display ? display.placements.map(function(p) {
         return { tag: p.tag, id: p.adUnit, auth: p.auth, type: p.type, device: p.device, position: p.position };
       }) : [],
       displayInGridAfter: display ? display.gridAfter : 6,
-      urls: { context: proxy + "/context", revoke: proxy + "/revocations", sensitive: proxy + "/sensitive" },
+      push: store2.push || null,
+      urls: {
+        context: proxy + "/context",
+        revoke: proxy + "/revocations",
+        sensitive: proxy + "/sensitive",
+        serviceWorker: proxy + "/irios-sw.js",
+        serviceWorkerScope: proxy + "/"
+      },
       selectors: page.selectors || {},
       adInfo: texts.adInfo || {}
     };
@@ -339,8 +346,8 @@
   }
   function signature() {
     try {
-      var stored = JSON.parse(window.localStorage.getItem(SIGNATURE_KEY) || "null");
-      return stored && stored.id === browserId() ? stored.signature : null;
+      var stored2 = JSON.parse(window.localStorage.getItem(SIGNATURE_KEY) || "null");
+      return stored2 && stored2.id === browserId() ? stored2.signature : null;
     } catch (e) {
       return null;
     }
@@ -664,9 +671,9 @@
       var seen = cookie2(CONSENT_COOKIE);
       window.setInterval(function() {
         var changed = applyConsentMode();
-        var stored = cookie2(CONSENT_COOKIE);
-        var elsewhere = stored !== seen;
-        seen = stored;
+        var stored2 = cookie2(CONSENT_COOKIE);
+        var elsewhere = stored2 !== seen;
+        seen = stored2;
         if (changed || elsewhere) {
           onChange();
         }
@@ -729,15 +736,123 @@
       return false;
     }
     var answer = consentModeAnswer();
-    var stored = cookie2(CONSENT_COOKIE);
-    if (answer === null || !gcm.updated && (answer === false || stored === "1" || stored === "0")) {
+    var stored2 = cookie2(CONSENT_COOKIE);
+    if (answer === null || !gcm.updated && (answer === false || stored2 === "1" || stored2 === "0")) {
       return false;
     }
-    if (stored === (answer ? "1" : "0")) {
+    if (stored2 === (answer ? "1" : "0")) {
       return false;
     }
     writeConsent(answer);
     return true;
+  }
+
+  // storefront/src/push.mjs
+  var PUSH_PAGES_KEY = "irios_push_pages";
+  var PUSH_VISIT_KEY = "irios_push_visit";
+  var PUSH_ASKED_KEY = "irios_push_asked";
+  var PURCHASE_COOKIE = "irios_purchase";
+  var DAY_MS = 24 * 3600 * 1e3;
+  function stored(storage2, key) {
+    try {
+      return window[storage2].getItem(key);
+    } catch (e) {
+      return null;
+    }
+  }
+  function store(storage2, key, value) {
+    try {
+      window[storage2].setItem(key, value);
+    } catch (e) {
+    }
+  }
+  function pushSupported() {
+    return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  }
+  function justBought() {
+    return new RegExp("(?:^|;\\s*)" + PURCHASE_COOKIE + "=").test(document.cookie);
+  }
+  function forgetPurchase() {
+    document.cookie = PURCHASE_COOKIE + "=; Max-Age=0; path=/";
+  }
+  function rememberAnswer() {
+    var answered = function() {
+      store("localStorage", PUSH_ASKED_KEY, String(Date.now()));
+    };
+    var request = window.Notification.requestPermission;
+    if (typeof request === "function" && !request.__iriosAnswer) {
+      var asking = function() {
+        answered();
+        return request.apply(window.Notification, arguments);
+      };
+      asking.__iriosAnswer = true;
+      try {
+        window.Notification.requestPermission = asking;
+      } catch (e) {
+      }
+    }
+    if (!document.__iriosPushNo) {
+      document.__iriosPushNo = true;
+      document.addEventListener("click", function(event) {
+        var target = event.target;
+        if (target && target.closest && target.closest(".push-notification-popup__button_no")) {
+          answered();
+        }
+      }, true);
+    }
+  }
+  function pushOnPage() {
+    var push = cfg.push;
+    if (!push || !state.consent || !pushSupported()) {
+      return;
+    }
+    var pages = Number(stored("sessionStorage", PUSH_PAGES_KEY) || 0) + 1;
+    store("sessionStorage", PUSH_PAGES_KEY, String(pages));
+    if (window.Notification.permission === "denied" || stored("sessionStorage", PUSH_VISIT_KEY)) {
+      return;
+    }
+    var asked = Number(stored("localStorage", PUSH_ASKED_KEY) || 0);
+    if (window.Notification.permission === "default" && Date.now() - asked < Number(push.repeatDays) * DAY_MS) {
+      return;
+    }
+    if (sensitivePage()) {
+      return;
+    }
+    var moment = push.trigger === "after_pages" ? pages >= Number(push.afterPages) : justBought();
+    if (!moment) {
+      return;
+    }
+    forgetPurchase();
+    store("sessionStorage", PUSH_VISIT_KEY, "1");
+    rememberAnswer();
+    navigator.serviceWorker.register(cfg.urls.serviceWorker, { scope: cfg.urls.serviceWorkerScope }).then(function() {
+      return loadLoader();
+    }).then(function() {
+      if (!window.IriosLoader || !state.consent) {
+        return;
+      }
+      window.__iriosShopifyPush = new window.IriosLoader(Object.assign(adUser(), {
+        adUnits: [{ id: Number(push.adUnit), auth: push.auth, type: "push" }]
+      }));
+      var script = document.createElement("script");
+      script.text = "window.__iriosShopifyPush && window.__iriosShopifyPush.render(" + Number(push.adUnit) + ");";
+      document.body.appendChild(script);
+    }).catch(function() {
+    });
+  }
+  function cancelPush() {
+    if (!cfg.push || !("serviceWorker" in navigator)) {
+      return;
+    }
+    try {
+      navigator.serviceWorker.getRegistration(cfg.urls.serviceWorker).then(function(registration) {
+        return registration && registration.pushManager.getSubscription();
+      }).then(function(subscription) {
+        return subscription && subscription.unsubscribe();
+      }).catch(function() {
+      });
+    } catch (e) {
+    }
   }
 
   // storefront/src/scripts.mjs
@@ -774,6 +889,7 @@
     state.uids = [];
     state.queue = [];
     state.trackerReady = false;
+    cancelPush();
     document.cookie = "irsUserData=; Max-Age=0; path=/";
     if (withdrawn) {
       revoke();
@@ -1483,6 +1599,7 @@
     } else if (!state.pageEventsSent) {
       state.pageEventsSent = true;
       pageEvents().forEach(track);
+      safe(pushOnPage);
     }
     flush();
     safe(syncCart);

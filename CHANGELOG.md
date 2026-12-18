@@ -3,6 +3,17 @@
 Changes in each version of IRIOS Media for Shopify. IRIOS Media deploys each version to the app, so every store gets
 it without doing anything; the [releases](../../releases) list them.
 
+## Unreleased
+
+### Added
+
+- **Push notifications** on Shopify. The app serves the IRIOS Media service worker at `/apps/irios/irios-sw.js`, and
+  the storefront invites the shopper (only with consent, never on a sensitive page) after a purchase or after a number
+  of pages, not again for the days set after a no. Withdrawing consent cancels the browser's subscription.
+- **Web pixel** (new permissions: web pixels and customer events). It notes in the browser that an order was placed,
+  for the invitation after a purchase; it reads nothing about the shopper and sends nothing. The app turns it on when
+  the merchant opens it.
+
 ## 1.0.0 - 2026-12-18
 
 ### Added

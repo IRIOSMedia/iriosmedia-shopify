@@ -16,6 +16,7 @@
  *   cart         the cart events, and the consent and IRIOS id kept on the order
  *   sensitive    sensitive categories: no events of their pages, ads there without identifiers
  *   revoke       consent withdrawn: the app records it, for IRIOS Media to erase the shopper
+ *   push         the invitation to push notifications, and the subscription cancelled when consent is withdrawn
  *   search-ads   Sponsored Products in the results
  *   live-search  Sponsored Products in the theme's search dropdown
  *   ad-info      the "About this ad" dialog (DSA, art. 26)

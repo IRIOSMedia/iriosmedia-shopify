@@ -19,7 +19,6 @@ import {
   type Settings,
   type SettingsInput,
 } from "../irios/settings";
-import { PUSH_AVAILABLE } from "../irios/storefront";
 import {
   APP_VERSION,
   loadCategoryTree,
@@ -28,6 +27,7 @@ import {
   saveSettings,
   treeIds,
 } from "../irios/store.server";
+import { ensureWebPixel } from "../irios/pixel.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
@@ -37,6 +37,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     db.shopFeed.findUnique({ where: { shop: session.shop } }),
     // Opening the app brings a changed menu to the storefront at once
     refreshStorefront(admin, session.shop),
+    ensureWebPixel(admin, session.shop, session.scope),
   ]);
   return {
     settings,
@@ -464,12 +465,10 @@ export default function SettingsPage() {
 
         <s-section heading="Push Notifications">
           <s-stack direction="block" gap="base">
-            {PUSH_AVAILABLE ? null : (
-              <s-banner tone="info">
-                Push notifications are not available on Shopify yet. You can fill in these settings now: they will
-                apply when they are.
-              </s-banner>
-            )}
+            <s-paragraph>
+              The app serves the notification script (service worker) at <code>/apps/irios/irios-sw.js</code> on your
+              store&apos;s domain. IRIOS Media needs that path for your store.
+            </s-paragraph>
             <s-checkbox
               label="Enable Push Notifications"
               checked={form.pushEnabled}

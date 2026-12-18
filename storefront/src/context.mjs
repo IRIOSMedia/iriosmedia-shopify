@@ -6,6 +6,7 @@ import { flush, pageEvents, track } from './events.mjs';
 import { browserId, hasBrowserId, revoke, signature, storeSignature } from './revoke.mjs';
 import { start, stop } from './scripts.mjs';
 import { renderSearchAds } from './search-ads.mjs';
+import { pushOnPage } from './push.mjs';
 
 // ---- Context: consent (from the browser) and the uids of a logged-in customer (from the app) -------------------
 
@@ -68,6 +69,7 @@ export function apply( context ) {
 		// The page's events once per page: on load, or when consent is given while on it
 		state.pageEventsSent = true;
 		pageEvents().forEach( track );
+		safe( pushOnPage );
 	}
 	flush();
 	safe( syncCart );

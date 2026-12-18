@@ -144,7 +144,14 @@ export function buildConfig( store, page, texts ) {
 			return { tag: p.tag, id: p.adUnit, auth: p.auth, type: p.type, device: p.device, position: p.position };
 		} ) : [],
 		displayInGridAfter: display ? display.gridAfter : 6,
-		urls: { context: proxy + '/context', revoke: proxy + '/revocations', sensitive: proxy + '/sensitive' },
+		push: store.push || null,
+		urls: {
+			context: proxy + '/context',
+			revoke: proxy + '/revocations',
+			sensitive: proxy + '/sensitive',
+			serviceWorker: proxy + '/irios-sw.js',
+			serviceWorkerScope: proxy + '/',
+		},
 		selectors: page.selectors || {},
 		adInfo: texts.adInfo || {},
 	};

@@ -1,0 +1,24 @@
+# IRIOS Media web pixel: notes in the browser (a cookie with no identifier, for a day) that the shopper has just placed
+# an order, for the push notifications invitation "after a purchase" (the order status page is not part of the theme).
+# It reads nothing about the shopper and sends nothing anywhere. It stores something in the browser, so it only runs
+# with the shopper's marketing consent, as the invitation itself.
+name = "IRIOS Media"
+type = "web_pixel_extension"
+handle = "irios-pixel"
+uid = "39dd6843-c6de-9da9-73b9-4028663a4fc1ffdbc3df"
+
+runtime_context = "strict"
+
+[customer_privacy]
+analytics = false
+marketing = true
+preferences = false
+sale_of_data = "disabled"
+
+[settings]
+type = "object"
+
+[settings.fields.shop]
+name = "Shop"
+description = "The shop domain"
+type = "single_line_text_field"
