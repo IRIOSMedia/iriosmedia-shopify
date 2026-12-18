@@ -661,8 +661,13 @@
       });
     }
     if (cfg.consentMode === "google_consent_mode") {
+      var seen = cookie2(CONSENT_COOKIE);
       window.setInterval(function() {
-        if (applyConsentMode()) {
+        var changed = applyConsentMode();
+        var stored = cookie2(CONSENT_COOKIE);
+        var elsewhere = stored !== seen;
+        seen = stored;
+        if (changed || elsewhere) {
           onChange();
         }
       }, 1e3);
@@ -681,17 +686,19 @@
   function readConsentMode() {
     var layer = window.dataLayer;
     if (!Array.isArray(layer)) {
-      return;
+      return false;
     }
     if (layer !== gcm.layer) {
       gcm.layer = layer;
       gcm.read = 0;
     }
+    var read2 = false;
     for (; gcm.read < layer.length; gcm.read++) {
       var command = consentCommand(layer[gcm.read]);
       if (!command) {
         continue;
       }
+      read2 = true;
       SIGNALS.forEach(function(signal) {
         var value = command[1][signal];
         if (value !== "granted" && value !== "denied") {
@@ -705,6 +712,7 @@
         }
       });
     }
+    return read2;
   }
   function consentModeAnswer() {
     var merged = {};
@@ -717,10 +725,9 @@
     return merged.ad_storage === "granted" && merged.ad_user_data !== "denied" && merged.ad_personalization !== "denied";
   }
   function applyConsentMode() {
-    if (cfg.consentMode !== "google_consent_mode") {
+    if (cfg.consentMode !== "google_consent_mode" || !readConsentMode()) {
       return false;
     }
-    readConsentMode();
     var answer = consentModeAnswer();
     var stored = cookie2(CONSENT_COOKIE);
     if (answer === null || !gcm.updated && (answer === false || stored === "1" || stored === "0")) {
@@ -1684,8 +1691,8 @@
       }
     } catch (e) {
     }
-    watchConsent(refresh);
     refresh();
+    watchConsent(refresh);
   }
   var early;
   var sponsored;

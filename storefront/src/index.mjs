@@ -90,6 +90,7 @@ if ( shouldRun() ) {
 		// never break the storefront
 	}
 
-	watchConsent( refresh );
+	// The watch starts after the first reading, which may store the answer: that is not a change made in another tab
 	refresh();
+	watchConsent( refresh );
 }

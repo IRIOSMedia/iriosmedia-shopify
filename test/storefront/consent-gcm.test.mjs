@@ -84,6 +84,44 @@ describe("Google Consent Mode v2", () => {
     expect(document.cookie).not.toContain("irs1P");
   });
 
+  it("an answer another tab stored is never overwritten with this page's older one: this page follows it", async () => {
+    delete window.dataLayer;
+    const { sent, requests, api } = await openPage({
+      store,
+      page: category,
+      before: () => gtag("consent", "update", { ad_storage: "granted", ad_user_data: "granted", ad_personalization: "granted" }),
+    });
+    expect(document.cookie).toContain("irios_consent=1");
+    expect(sent).toHaveLength(2);
+
+    // Another tab of the same browser: the shopper rejected there (the cookie is shared)
+    document.cookie = "irios_consent=0; path=/";
+    await waitForWatch();
+    await waitForWatch();
+
+    expect(document.cookie).toContain("irios_consent=0");
+    expect(api._internal.state.consent).toBe(false);
+    const revocations = requests.filter((r) => r.path === "/apps/irios/revocations").length;
+    expect(revocations).toBeLessThanOrEqual(1);
+
+    await waitForWatch();
+    expect(document.cookie).toContain("irios_consent=0");
+    expect(requests.filter((r) => r.path === "/apps/irios/revocations")).toHaveLength(revocations);
+    expect(sent).toHaveLength(2);
+  });
+
+  it("a yes another tab stored starts this page too", async () => {
+    delete window.dataLayer;
+    const { sent, api } = await openPage({ store, page: category, before: () => gtag("consent", "default", { ad_storage: "denied" }) });
+    expect(sent).toEqual([]);
+
+    document.cookie = "irios_consent=1; path=/";
+    await waitForWatch();
+
+    expect(api._internal.state.consent).toBe(true);
+    expect(sent.map((e) => e.id)).toEqual(["page-view", "category-view"]);
+  });
+
   it("a default that grants is a yes when there is no answer yet; a regional deny wins", async () => {
     delete window.dataLayer;
     await openPage({ store, page: category, before: () => gtag("consent", "default", { ad_storage: "granted" }) });
