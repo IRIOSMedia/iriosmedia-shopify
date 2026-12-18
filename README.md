@@ -5,7 +5,8 @@ network lets brands advertise inside a retailer's online store. With this app, y
 
 - send shopper events (what shoppers view, search and add to the cart) to IRIOS Media, only with their consent;
 - show Sponsored Products, which are ads that look like normal products in the search results;
-- show display ads, with an image or a video, in your collection and product pages or wherever you place them.
+- show display ads, with an image or a video, in your collection and product pages or wherever you place them;
+- offer push notifications from brands.
 
 IRIOS Media hosts the app: you install it from a link, and there is nothing to deploy or keep up to date on your side.
 New versions reach your store automatically.
@@ -112,9 +113,16 @@ space.
 
 ### Push Notifications
 
-Push notifications are not available on Shopify yet: Shopify only lets apps serve files under `/apps/`, and the
-notification script has to cover your whole store. You can fill in the settings now; they will apply when push
-notifications are available.
+Notifications from brands, for shoppers who subscribe in their browser. The browser asks the shopper for permission
+only with consent, and never on a sensitive page.
+
+- **Enable Push Notifications**, **Ad unit ID** and **Ad unit auth**: the push ad unit IRIOS Media gives you.
+- **When to ask for permission**: **After a purchase** (on the first store page the shopper opens after buying) or
+  **After a number of pages** of the visit.
+- **Ask again after (days)**: only after a shopper says no. 0 asks on every visit.
+
+The app serves the notification script (service worker) for you, under `/apps/irios/` on your own domain: there is
+nothing to upload to your theme.
 
 ### Sync service
 
@@ -174,7 +182,6 @@ product that runs out stops being advertised within seconds.
 
 - **Checkout:** Shopify's checkout and order confirmation pages are not part of your theme, so the app shows no ads
   there.
-- **Push notifications:** not available yet ([Push Notifications](#push-notifications)).
 - **Several languages:** the storefront works in every language of your store, but the catalog sent to IRIOS Media is
   in one language for now.
 
