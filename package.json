@@ -87,7 +87,7 @@
       "qs": "^6.16.0"
     }
   },
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Shopify app that connects a Shopify store with IRIOS Media.",
   "license": "MIT",
   "allowScripts": {

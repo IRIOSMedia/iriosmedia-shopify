@@ -15,7 +15,7 @@ export const STOREFRONT_KEY = "storefront";
 /** Handle of the store menu whose collections form the category tree. */
 export const CATEGORY_MENU = "main-menu";
 
-export const APP_VERSION = process.env.npm_package_version ?? "0.1.0";
+export const APP_VERSION = process.env.npm_package_version ?? "1.0.0";
 
 type Admin = AdminApiContext;
 

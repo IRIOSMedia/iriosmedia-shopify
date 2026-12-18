@@ -3,7 +3,7 @@
 Changes in each version of IRIOS Media for Shopify. IRIOS Media deploys each version to the app, so every store gets
 it without doing anything; the [releases](../../releases) list them.
 
-## Unreleased
+## 1.0.0 - 2026-12-18
 
 ### Added
 
